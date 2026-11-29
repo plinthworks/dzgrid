@@ -162,7 +162,7 @@ export function nestedGrid<C>(o: NestedGridOptions<C>): SlotPart<'detail'> {
               if (UPDATE_POLICY[key as keyof GridSettings<C>] === 'live' && v !== was[key as keyof GridSettings<C>]) patch[key] = v;
             }
             if (fixed(s) === fixed(was)) return grid.update(patch);
-            const inside = host.contains(host.ownerDocument.activeElement);
+            const inside = host.contains((host.getRootNode() as Document).activeElement);
             save();
             grid.destroy();
             make();

@@ -176,7 +176,7 @@ export function* csvChunks<T>(i: CsvInput<T>, o: CsvOptions = {}): Generator<str
       // A group's or a totals row's total (the options' function winning: one with none has no total): a count a plain
       // number; any other read by the column (an application's result it cannot read: empty).
       const v = (node as { aggs?: Record<string, unknown> }).aggs?.[col.id];
-      if (node.kind != 'data') return v == null ? '' : (i.aggFuncs?.[col.id] ?? col.def.aggFunc) == 'count' ? e.quote('' + v) : writer(col, te)({ kind: 'data', key: '', data: v } as never);
+      if (node.kind != 'data') return v == null ? '' : (i.aggFuncs?.[col.id] ?? col.def.aggFunc) == 'count' ? (typeof v == 'number' ? e.quote('' + v) : field(e, String(v))) : writer(col, te)({ kind: 'data', key: '', data: v } as never);
       const s = over?.[place[j]!];
       if (!s) return writer(col)(node);
       if (s.row === r && s.col === place[j]) return writer(col)(node);

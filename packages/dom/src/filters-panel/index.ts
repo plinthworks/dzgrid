@@ -150,7 +150,7 @@ function setup(g: GridContext<unknown>, o: FiltersPanelOptions, apis: WeakMap<ob
   /** `own`: its × pressed (WebKit focuses nothing on a click: the focus was not seen inside). */
   const close = (own?: boolean): void => {
     if (!on) return;
-    const inside = own || b.el.contains(doc.activeElement);
+    const inside = own || b.el.contains((b.el.getRootNode() as Document).activeElement);
     b.foldAll();
     show(false);
     if (inside) btn ? btn.focus() : g.restoreFocus();

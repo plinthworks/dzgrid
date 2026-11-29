@@ -101,7 +101,8 @@ export function zipFile(entries: readonly ZipEntry[]): { readonly parts: Uint8Ar
     for (const d of e.data) csize += d.length;
     if (csize > MAX || e.size > MAX || at > MAX) return { parts: [], problems: [problem('xlsx-too-large', 'error', 'xlsx')] };
     const h = head(0x04034b50, e, name, csize, false);
-    parts.push(h, ...e.data);
+    parts.push(h);
+    for (const d of e.data) parts.push(d);
     dir.push(head(0x02014b50, e, name, csize, true));
     at += h.length + csize;
   }

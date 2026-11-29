@@ -211,7 +211,7 @@ export function fill(blocks: RangeFeature, o: FillFeatureOptions = {}): FillFeat
       /** The cell the handle sits on, or none (fill.md 11; with no block, only while the focus is in the grid, 25). */
       const corner = (): HTMLElement | null => {
         const x = gest?.src ?? source();
-        const b = o.handle !== false && ed() && !g.editor && !el.root.hasAttribute('data-dzg-ranging') && (gest || R()?.get() || el.root.contains(doc.activeElement)) ? boxOf(x) : null;
+        const b = o.handle !== false && ed() && !g.editor && !el.root.hasAttribute('data-dzg-ranging') && (gest || R()?.get() || el.root.contains((el.root.getRootNode() as Document).activeElement)) ? boxOf(x) : null;
         if (!b) return null;
         const n = boxRows(b, D(x)).at(-1);
         const cols = columns.visible();
@@ -334,7 +334,7 @@ export function fill(blocks: RangeFeature, o: FillFeatureOptions = {}): FillFeat
       // The mode and the no-drag way left by the focus (a blur of the grid): one task later, the focus no longer in it;
       // the handle of one cell hidden then, shown again when the focus comes back (25).
       scope.on(el.root, 'focusin', place);
-      scope.on(el.root, 'focusout', () => void scope.timeout(() => (place(), gest && gest.kind !== 'drag' && !el.root.contains(doc.activeElement) && cancel()), 0));
+      scope.on(el.root, 'focusout', () => void scope.timeout(() => (place(), gest && gest.kind !== 'drag' && !el.root.contains((el.root.getRootNode() as Document).activeElement) && cancel()), 0));
 
       let cleared = false;
       const off = kernel.subscribe((e) => {

@@ -75,6 +75,8 @@ export class DzGridElement<T = unknown> extends Base {
   #seen: Problem[] = [];
   /** The advanced filter's expression set before the grid exists. */
   #a: FilterExpression | null = null;
+  /** The page set `advancedFilter` (null included): only then is it written at mount. */
+  #aSet = false;
   #drawn: () => void = () => {};
   #gaveUp: (e: unknown) => void = () => {};
   /** Resolved once the grid is first made; rejected when it cannot be (refused, or a grid already there). Settled once. */
@@ -141,6 +143,7 @@ export class DzGridElement<T = unknown> extends Base {
   }
   set advancedFilter(v: FilterExpression | null) {
     this.#a = v;
+    this.#aSet = true;
     if (this.#grid) setAdvanced(this.#grid.kernel, v, 'host');
   }
   /** The grid's environment (`GridEnv`), read when the grid is made. */
@@ -258,8 +261,9 @@ export class DzGridElement<T = unknown> extends Base {
       this.#tell([problem('invalid-setting', 'error', 'element', 'refused')]);
       return this.#gaveUp(e);
     }
-    // An expression set before: written now, its events among the creation's (none set: nothing changes).
-    this.advancedFilter = this.#a;
+    // An expression the page set before: written now, its events among the creation's. None set: nothing written, so a
+    // filter `gridState({ initial | persist })` restored inside `createGrid` stays (audit 2026-11-29 H1).
+    if (this.#aSet) setAdvanced(this.#grid.kernel, this.#a, 'host');
     this.#early = null;
     this.#last = s;
     const grid = this.#grid;
@@ -285,7 +289,8 @@ export class DzGridElement<T = unknown> extends Base {
   }
 
   #keep(ps: readonly Problem[]): void {
-    this.#seen.push(...ps);
+    // One at a time, the last KEEP only: a spread of a huge list overflows the call stack.
+    for (let i = Math.max(0, ps.length - KEEP); i < ps.length; i++) this.#seen.push(ps[i]!);
     if (this.#seen.length > KEEP) this.#seen.splice(0, this.#seen.length - KEEP);
   }
 

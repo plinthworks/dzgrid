@@ -285,7 +285,8 @@ export function* pdfParts<T>(i: PdfInput<T>, o: PdfOptions = {}): Generator<PdfP
         if (!word.length) continue;
         const ww = word.reduce((a, cp) => a + wOf(cp), 0);
         if (line.length && lw + sp + ww <= width) {
-          line.push(32, ...word);
+          line.push(32);
+          for (const cp of word) line.push(cp);
           lw += sp + ww;
           continue;
         }

@@ -23,7 +23,7 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import type { ColumnOrGroup, FilterExpression, FilterModel, Query, GridEvent, GridKernel, Problem, RowIdInput, RowKey, RowModel, SelectionState } from '@dzgrid/core';
-import { advancedOf, problem, setAdvanced } from '@dzgrid/core';
+import { advancedOf, problem, setAdvanced, withAdvanced } from '@dzgrid/core';
 import { canonical, emit, isDataKey } from '@dzgrid/core/internal';
 import type { SaveHandler } from '@dzgrid/core/edit';
 import type { GridState } from '@dzgrid/core/state';
@@ -54,6 +54,18 @@ const OUTS = [
   // 1.15.0: `editBatch()`'s count (edit-batch.md 12).
   'pendingChange',
 ];
+/** The inputs `Intl` must take: a value it refuses never reaches the grid (whose formatters would throw). */
+const INTL = ['locale', 'timeZone'] as const;
+/** Whether `Intl` takes the value (unset: yes), as `<dz-grid>` the element checks its attributes. */
+const fits = (k: (typeof INTL)[number], v: unknown): boolean => {
+  if (v == null) return true;
+  if (typeof v !== 'string') return false;
+  try {
+    return k === 'locale' ? (Intl.getCanonicalLocales(v), true) : (new Intl.DateTimeFormat('en', { timeZone: v }), true);
+  } catch {
+    return false;
+  }
+};
 
 /** What `membershipOf` reads of a query with no filter and no search. */
 const NONE = { filter: {}, quick: '' } as Query;
@@ -108,7 +120,7 @@ export class DzGrid<T> implements AfterContentInit {
   /** The columns; a `ui` slot takes a part's name or the component class itself (angular-parts.md, 1.4.0). */
   readonly columns = input.required<readonly ColumnOrGroup<T>[] | DzgColumns<T>>();
   readonly getRowId = input.required<(row: T) => RowIdInput>();
-  /** Required here or through `provideDzGrid({ messages })`. */
+  /** Required here or through `provideDzGrid({ messages })`; until there are some, no grid (it is made when they come). */
   readonly messages = input<GridMessages>();
   readonly locale = input<string>();
   readonly timeZone = input<string>();
@@ -250,6 +262,7 @@ export class DzGrid<T> implements AfterContentInit {
   /** How many cells wait for `saveAll()` (`editBatch()`, 1.15.0, edit-batch.md 12), each time it changes: warn before leaving. */
   readonly pendingChange = output<Ev<T, 'pendingChange'>>();
   readonly problems = output<readonly Problem[]>();
+  /** The controller, once the grid is made: after the host's first check (a plain property may take it), before its first events. */
   readonly gridReady = output<DzgController<T>>();
 
   readonly controller: DzgController<T> = inject(DzgController);
@@ -270,6 +283,10 @@ export class DzGrid<T> implements AfterContentInit {
   /** Each marker or template bound to this grid once: the same part while it stays. */
   private readonly _bound = new WeakMap<object, SlotPart>();
   private readonly _told = new Set<string>();
+  /** The refused locale or time zone told last, by input: the same one again is not told twice. */
+  private readonly _bad: Partial<Record<(typeof INTL)[number], unknown>> = {};
+  /** `messages` missing when the grid was to be made: made once they come (audit 2026-11-29 L1). */
+  private readonly _waiting = signal(false);
   private _last: Record<string, unknown> = {};
   private _gone = false;
   /** `[save]` was given a value once: from then on each value is the grid's save (`undefined`: the local save). */
@@ -309,6 +326,8 @@ export class DzGrid<T> implements AfterContentInit {
   private readonly _settings = computed(() => {
     const s: Record<string, unknown> = {};
     for (const k of KEYS) s[k] = this[k]() ?? this._defaults[k];
+    // A locale or a time zone `Intl` refuses: dropped (the grid's own default), told by `_intl` (audit 2026-11-29 M3).
+    for (const k of INTL) if (!fits(k, s[k])) s[k] = undefined;
     // Unset after creation with no provider: the bundle in force stays (the grid needs one).
     s['messages'] = this.messages() ?? this._messages ?? this._last['messages'];
     s['parts'] = this._registry();
@@ -327,7 +346,15 @@ export class DzGrid<T> implements AfterContentInit {
         let any = false;
         for (const k in s) if (!Object.is(s[k], this._last[k])) (patch[k] = s[k]), (any = true);
         this._last = s;
-        if (any) this._zone.runOutsideAngular(() => g.update(patch as Partial<S<T>>));
+        if (any) this._zone.runOutsideAngular(() => {
+          try {
+            g.update(patch as Partial<S<T>>);
+          } catch {
+            // A patch the grid refuses: told, never thrown out of change detection (as the element's `update`).
+            emit(g.kernel, { type: 'problems', source: 'host', problems: [problem('invalid-setting', 'error', 'update', 'refused')] });
+          }
+        });
+        this._intl();
         this._tell();
       });
     });
@@ -347,14 +374,10 @@ export class DzGrid<T> implements AfterContentInit {
       // Only the input's own changes write (a new [features] array must not echo it over the user's toggle).
       if (on !== undefined) for (const f of untracked(() => this.features() ?? this._defaults['features'] ?? []) as { floating?: { set(on: boolean): void } }[]) f.floating?.set(on);
     });
-    // After the first render (never on a server): the grid's events heard so far; with no model, what
-    // it opened by itself at creation (a tree's `initial`) comes back.
-    afterNextRender(() => {
-      const early = this._early!;
-      this._early = null;
-      for (const e of early) this._hear(e);
-      if (this._k && !this.expanded()) this._open(this._k);
+    effect(() => {
+      if (this._waiting() && this._settings().messages) untracked(() => this._create());
     });
+    afterNextRender(() => this._flush());
     inject(DestroyRef).onDestroy(() => {
       this._gone = true;
       this._unnest?.();
@@ -367,9 +390,20 @@ export class DzGrid<T> implements AfterContentInit {
 
   /** After the content: the `dzgPart` templates are known, the first paint already uses them. */
   ngAfterContentInit(): void {
-    if (!this._browser) return;
+    if (this._browser) this._create();
+  }
+
+  /**
+   * The grid made. Without `messages` (the input's nor the provider's): nothing, made when they come, as the element
+   * waits for them. A refused locale or time zone never reaches `createGrid` (`_settings` drops it).
+   */
+  private _create(): void {
     const s = this._settings();
-    if (!s.messages) throw new Error('dz-grid: messages are required ([messages] or provideDzGrid({ messages }))');
+    const late = untracked(this._waiting);
+    if (!s.messages) return void (late || this._waiting.set(true));
+    this._waiting.set(false);
+    // Made after the first render (the messages came later): its events held until the next one, as at first.
+    if (late) (this._early = []), afterNextRender(() => this._flush(), { injector: this._b.injector });
     this._last = s as unknown as Record<string, unknown>;
     // A feature first, set up before the first paint: the parts that paint mounts can emit, and
     // see the controller ready (its kernel; the API calls wait for createGrid to return).
@@ -385,8 +419,36 @@ export class DzGrid<T> implements AfterContentInit {
     if (held) this._state(), this._zone.runOutsideAngular(() => g.kernel.rows.hold?.(() => {}));
     this._save();
     this._write(g.kernel);
+    this._intl();
     this._tell();
-    this.gridReady.emit(this.controller);
+  }
+
+  /**
+   * After the first render (never on a server): `(gridReady)`, then the grid's events heard so far, then, with no
+   * model, what it opened by itself at creation (a tree's `initial`). `(gridReady)` is emitted here, not while the
+   * host is checked (audit 2026-11-29 M7: a plain property written by its handler was NG0100); its handler's own
+   * events (a commit) are still held behind the creation's, in order, as before. Nothing while `messages` are awaited.
+   */
+  private _flush(): void {
+    const early = this._early;
+    if (!early || this._gone || untracked(this._waiting)) return;
+    if (untracked(this._grid)) this._zone.run(() => this.gridReady.emit(this.controller));
+    this._early = null;
+    for (const e of early) this._hear(e);
+    if (this._k && !this.expanded()) this._open(this._k);
+  }
+
+  /** A locale or a time zone `Intl` refuses (dropped by `_settings`): `invalid-setting` at its input, once per value. */
+  private _intl(): void {
+    const k = this._k;
+    if (!k) return;
+    const told: Problem[] = [];
+    for (const n of INTL) {
+      const v = untracked(this[n]) ?? this._defaults[n];
+      if (fits(n, v)) delete this._bad[n];
+      else if (!Object.is(this._bad[n], v)) (this._bad[n] = v), told.push(problem('invalid-setting', 'warning', n, String(v)));
+    }
+    if (told.length) emit(k, { type: 'problems', source: 'host', problems: told });
   }
 
   /**
@@ -400,9 +462,12 @@ export class DzGrid<T> implements AfterContentInit {
       this._zone.runOutsideAngular(() => {
         const quick = this.quick();
         if (quick !== undefined && quick !== k.query.quick) k.dispatch({ type: 'quick.set', text: quick }, 'host');
+        // Both models bound: one write, the column filters from `filter` and the expression from `advancedFilter`
+        // (audit 2026-11-29 M2: two writes removed and re-added the expression on every model write).
         const filter = this.filter();
-        if (filter && canonical(filter) !== canonical(k.query.filter)) k.dispatch({ type: 'filter.set', filter }, 'host');
         const adv = this.advancedFilter();
+        const want = filter && adv !== undefined ? withAdvanced(filter, adv) : filter;
+        if (want && canonical(want) !== canonical(k.query.filter)) k.dispatch({ type: 'filter.set', filter: want }, 'host');
         if (adv !== undefined && canonical(adv) !== canonical(advancedOf(k.query.filter))) setAdvanced(k, adv, 'host');
         const selected = this.selected();
         if (selected && !sameSelection(selected, k.selection)) k.dispatch({ type: 'selection.set', selection: selected }, 'host');

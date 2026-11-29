@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 // @ts-expect-error a plain .mjs script
-import { ORDER, releaseProblems, toPublish } from '../release.mjs';
+import { ORDER, laptopProblems, releaseProblems, toPublish } from '../release.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -45,9 +45,43 @@ describe('release.mjs', () => {
     expect(wf).toMatch(/tags: \['v\*'\]/);
     expect(wf).toContain('id-token: write');
     expect(wf).not.toMatch(/NODE_AUTH_TOKEN|NPM_TOKEN|secrets\./);
-    const order = ['npm run typecheck', 'npm run build', 'npm run example:build', 'npm run example:bytes', 'npm run test:ci', 'npm run check:size', 'npm run release:check', 'npm run publish:release'];
+    // check:api after the build (it reads dist), test:tz beside test:ci: gate:step's gates (audit 2026-11-29 M5).
+    const order = ['npm run typecheck', 'npm run build', 'npm run check:api', 'npm run example:build', 'npm run example:bytes', 'npm run test:ci', 'npm run test:tz', 'npm run check:size', 'npm run release:check', 'npm run publish:release'];
     const where = order.map((s) => wf.indexOf(s));
     expect(where.every((i) => i >= 0), String(where)).toBe(true);
     expect([...where].sort((a, b) => a - b)).toEqual(where);
+  });
+});
+
+// Audit 2026-11-29 M6: `publish:latest` from a laptop published whatever tree was checked out. Before publishing:
+// refused when a tracked file that ships differs from HEAD, when a package's source version is not the built one, or
+// off main without --branch-ok; a HEAD not tagged v<version> is a warning (the owner sometimes tags after).
+describe('laptopProblems (publish from a laptop)', () => {
+  const ok = { changed: [], branch: 'main', branchOk: false, tags: ['v1.17.0'], head: 'abc1234 release: 1.17.0', version: '1.17.0', sources: { '@dzgrid/core': '1.17.0', '@dzgrid/dom': '1.17.0' }, root: undefined };
+
+  it('a clean main tagged v<version>: nothing to say', () => {
+    expect(laptopProblems(ok)).toEqual({ problems: [], warnings: [] });
+  });
+
+  it('a changed file that ships refuses, each named; the caller only passes packages/, api/, package.json, the lockfile', () => {
+    const r = laptopProblems({ ...ok, changed: ['packages/dom/src/grid.ts', 'package-lock.json'] });
+    expect(r.problems).toEqual(['packages/dom/src/grid.ts differs from HEAD (commit or set it aside first)', 'package-lock.json differs from HEAD (commit or set it aside first)']);
+  });
+
+  it('off main: refused, unless --branch-ok', () => {
+    expect(laptopProblems({ ...ok, branch: 'fix-117' }).problems).toEqual(['on branch fix-117, not main: pass --branch-ok to publish from it']);
+    expect(laptopProblems({ ...ok, branch: 'HEAD' }).problems).toEqual(['on no branch (a detached HEAD), not main: pass --branch-ok to publish from it']);
+    expect(laptopProblems({ ...ok, branch: 'fix-117', branchOk: true }).problems).toEqual([]);
+  });
+
+  it('HEAD not tagged v<version>: a warning naming the branch and the commit, never a refusal', () => {
+    expect(laptopProblems({ ...ok, tags: [] })).toEqual({ problems: [], warnings: ['HEAD (abc1234 release: 1.17.0, on main) is not tagged v1.17.0: tag it once published'] });
+    expect(laptopProblems({ ...ok, tags: ['v1.16.0'] }).warnings).toHaveLength(1);
+  });
+
+  it('a source manifest at another version than the build (a stale dist), or a root version that differs: refused', () => {
+    expect(laptopProblems({ ...ok, sources: { '@dzgrid/core': '1.17.0', '@dzgrid/dom': '1.18.0' } }).problems).toEqual(['@dzgrid/dom is 1.18.0 in its source, 1.17.0 built: run npm run build']);
+    expect(laptopProblems({ ...ok, root: '1.16.0' }).problems).toEqual(['the root package.json is 1.16.0, not 1.17.0']);
+    expect(laptopProblems({ ...ok, root: '1.17.0' }).problems).toEqual([]);
   });
 });

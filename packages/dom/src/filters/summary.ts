@@ -59,7 +59,7 @@ export function summaryView(host: HTMLElement): View {
         clear = button();
         clear.className = 'dzg-fclear';
         clear.addEventListener('click', () => {
-          if (host.contains(doc.activeElement)) host.focus();
+          if (host.contains((host.getRootNode() as Document).activeElement)) host.focus();
           c.set(null, { commit: 'now' });
         });
         host.replaceChildren(text, clear);

@@ -119,7 +119,10 @@ export function serverPivot(): ServerPivotPlug {
           if (met.has(c)) told.push(problem('invalid-page-response', 'warning', `response.pivot.crossings[${i}]`)), bad.add(i);
           else met.add(c), (of[i] = c), known.push(p);
         });
-        for (const k of ch) C.kids.push(...k), C.ks.push(C.kids.length);
+        for (const k of ch) {
+          for (const x of k) C.kids.push(x);
+          C.ks.push(C.kids.length);
+        }
         const { n, slot, ids } = cross(C as PivotCrossings, specs(), pc.length, standing);
         told.push(...standing);
         // The export's crossings are the screen's columns: none above the limit.

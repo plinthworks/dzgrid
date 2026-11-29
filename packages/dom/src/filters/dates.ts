@@ -179,7 +179,7 @@ const dates = (kind: 'day' | 'instant', env: DateEnv): Spec['values'] => (get, d
     while (box.lastChild !== label) box.lastChild!.remove();
   };
   const attach = (k: DateKit): void => {
-    const focused = box.contains(doc.activeElement);
+    const focused = box.contains((box.getRootNode() as Document).activeElement);
     drop();
     const host = el(doc, 'div', 'dzg-fwidget');
     const panel = el(doc, 'div', 'dzg-fpanel');

@@ -216,7 +216,7 @@ export function pivotShape<T>(o: PivotOptions = {}): PivotShape<T> {
           else {
             key += `\0~b${C.key[c]!.slice(2)}\0${l}`;
             list.push({ id: `~b${C.key[c]!.slice(2)}`, header: l, children: walk(c + 1, [...path, l]) });
-            if (sub) list.push(...cols(c, '~t', total.replace('{name}', l), []));
+            if (sub) list.push(...cols(c, '~t', total.replace('{name}', () => l), []));
           }
         }
         return list;

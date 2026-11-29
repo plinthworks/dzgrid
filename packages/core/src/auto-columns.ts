@@ -97,6 +97,10 @@ export function autoColumns<T, C extends { readonly id: string } = ColumnDef<T>>
       warn('duplicate-column-id', `merge.${id}`, id);
       continue;
     }
+    if (!plain(m)) {
+      warn('invalid-setting', `merge.${id}`);
+      continue;
+    }
     const from = (Array.isArray(m?.from) ? m.from : []).filter((f, i) => has(f) || void warn('unknown-column', `merge.${id}.from[${i}]`, f));
     for (const f of from) made.set(f, { ...made.get(f)!, hidden: true });
     const { from: _, ...rest } = m;

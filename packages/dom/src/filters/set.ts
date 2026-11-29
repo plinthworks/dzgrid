@@ -92,7 +92,7 @@ function setBody(env: { g: GridContext<unknown> | null }, kit: Once<string, SetK
     };
     const attach = (k: SetKit): void => {
       const g = env.g!;
-      const focused = box.contains(doc.activeElement);
+      const focused = box.contains((box.getRootNode() as Document).activeElement);
       n.stop();
       // The values handles the body opens, closed on a failure (a body that throws has no `destroy`).
       const hs: ValuesHandle[] = [];

@@ -1,6 +1,7 @@
 import type { CellFocus, DisplayIndex, DisplayedRows, FocusPos, RowKey } from '@dzgrid/core';
 import { sameFocus } from '@dzgrid/core/internal';
 import type { GridContext } from '../context.js';
+import { focusLost } from '../active.js';
 import { CHECK_WIDTH } from '../render/rows.js';
 import { focusShown, rowLayout } from '../render/viewport.js';
 
@@ -190,7 +191,7 @@ export function installFocus<T>(g: GridContext<T>): FocusControl<T> {
     // be stale) nor from the grid's own controls that are no position (the select-all box).
     const a = (el.root.getRootNode() as Document | ShadowRoot).activeElement as HTMLElement | null;
     const at = a && el.viewport.contains(a) ? positionOf(a) : undefined;
-    if (e.source === 'data' && e.focus && g.hasFocus && (at === undefined ? (g.doc.activeElement ?? g.doc.body) === g.doc.body : at !== null && !sameFocus(at, e.focus))) {
+    if (e.source === 'data' && e.focus && g.hasFocus && (at === undefined ? focusLost(el.root) : at !== null && !sameFocus(at, e.focus))) {
       g.pendingFocus = e.focus.kind === 'cell' ? e.focus : { header: e.focus.column, level: e.focus.level ?? 0 };
     }
   }));

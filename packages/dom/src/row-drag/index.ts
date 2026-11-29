@@ -545,7 +545,7 @@ function setup(g: GridContext<unknown>, o: RowDragOptions<unknown>, apis: WeakMa
       if (fc) setAttr(fc, 'aria-keyshortcuts', `Alt+Shift+ArrowUp Alt+Shift+ArrowDown Alt+Shift+Home Alt+Shift+End${tree() ? ' Alt+Shift+ArrowLeft Alt+Shift+ArrowRight' : ''}`);
       keyed = fc;
       // A moved row's focused cell may lose the DOM focus when its row is placed again (columns' R1): given back.
-      if (refocus && fc && doc.activeElement !== fc) g.restoreFocus();
+      if (refocus && fc && (fc.getRootNode() as Document).activeElement !== fc) g.restoreFocus();
       refocus = false;
     },
     destroy() {

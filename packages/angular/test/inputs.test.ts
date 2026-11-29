@@ -87,7 +87,9 @@ describe('required inputs', () => {
     expect(() => fixture.detectChanges()).toThrow(/NG0950/);
   });
 
-  it('messages: from the tag, else from provideDzGrid; neither is a clear error', () => {
+  // Neither threw until the audit of 2026-11-29 (L1); bad input never throws: the grid waits for them, as the element does
+  // (bad-settings.test.ts makes it once they come).
+  it('messages: from the tag, else from provideDzGrid; neither: no grid and no throw', () => {
     @Component({ selector: 't-nomsg', imports: [DzGrid], template: `<dz-grid [rows]="rows" [columns]="cols" [getRowId]="id" />` })
     class NoMsg {
       rows = ROWS;
@@ -95,7 +97,9 @@ describe('required inputs', () => {
       id = rowId;
     }
     TestBed.configureTestingModule({ providers: [fakeEnv().provider] });
-    expect(() => TestBed.createComponent(NoMsg).detectChanges()).toThrow(/dz-grid: messages/);
+    const none = TestBed.createComponent(NoMsg);
+    expect(() => none.detectChanges()).not.toThrow();
+    expect((none.nativeElement as HTMLElement).querySelector('.dzg')).toBeNull();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [fakeEnv().provider, provideDzGrid({ messages: FR })] });
     const f = TestBed.createComponent(NoMsg);

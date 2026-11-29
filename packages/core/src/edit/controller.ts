@@ -227,7 +227,7 @@ export function createEdits<T>(kernel: GridKernel<T>, o: EditOptions<T>): EditCo
       // Held (a batch): only a gesture marked to go leaves.
       if ((o.hold && !x.go) || [...x.cells.keys()].some((e) => e.f !== undefined)) continue;
       waiting.delete(x.g);
-      out.push(...x.cells.keys());
+      for (const e of x.cells.keys()) out.push(e);
       const fn = save;
       if (!fn) {
         for (const [e, ch] of x.cells) land(x, e, ch);

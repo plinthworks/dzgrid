@@ -47,7 +47,7 @@ export async function build(
   // A grouped grid (xlsx-export.md « Grouped rows »): the screen's labels and totals, the outline; grouped by no column, flat.
   const gr = g.grouped;
   const it = xlsxParts(
-    { ...held, ...spans, columns: g.columns, ctx: g.ctx, widths, pinned: layout.start.columns.map((c) => c.id), groups: g.settings.columns, aggFuncs, ...(gr && { groupLabel: gr.label }) },
+    { ...held, ...spans, columns: g.columns, ctx: g.ctx, reader: g.kernel.reader, widths, pinned: layout.start.columns.map((c) => c.id), groups: g.settings.columns, aggFuncs, ...(gr && { groupLabel: gr.label }) },
     // CSV's options shared with Excel (its `tree`, `spans`, `instants` are CSV's own).
     {
       text: o.text, enums: o.enums, header: o.header, levelHeader: o.levelHeader, treeColumn: o.treeColumn ?? gr?.column(), groupRows: o.groupRows,
@@ -85,6 +85,8 @@ export async function build(
           const cs = new Z!('deflate-raw');
           cur.w = cs.writable.getWriter();
           cur.out = new Response(cs.readable).arrayBuffer();
+          // Awaited in `close` only: a cancel or a broken deflater rejects it unheard (audit L5).
+          cur.out.catch(() => {});
         } catch {
           /* stored */
         }

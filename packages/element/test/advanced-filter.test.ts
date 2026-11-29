@@ -5,6 +5,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { advancedOf, type ColumnDef, type FilterExpression, type FilterModel } from '@dzgrid/core';
 import type { GridEnv } from '@dzgrid/dom';
 import { EN } from '@dzgrid/dom/locales/en';
+import { gridState, type GridStateOptions } from '@dzgrid/dom/state';
 import { DzGridElement, defineDzGrid } from '../src/index.js';
 
 type R = { id: string; name: string; n: number };
@@ -18,7 +19,7 @@ const env: GridEnv = { sync: true, geometry: { read: () => ({ block: 400, inline
 const OR: FilterExpression = { join: 'or', items: [{ column: 'name', filter: { type: 'text', op: 'equals', value: 'Oran' } }, { column: 'n', filter: { type: 'number', op: 'gt', value: 2 } }] };
 
 defineDzGrid('dz-grid-adv');
-afterEach(() => void (document.body.innerHTML = ''));
+afterEach(() => void ((document.body.innerHTML = ''), localStorage.clear()));
 const tick = () => new Promise<void>((r) => queueMicrotask(r));
 
 function make(before?: (el: DzGridElement<R>) => void): DzGridElement<R> {
@@ -81,5 +82,40 @@ describe('el.advancedFilter (advanced-filter.md 20)', () => {
     el.messages = EN;
     await tick();
     expect(el.grid!.kernel.query.filter['']).toEqual({ type: 'advanced', expression: OR });
+  });
+});
+
+// Audit 2026-11-29 H1: the element wrote its unset `advancedFilter` (null) at mount, removing the expression that
+// `gridState({ initial | persist })` had restored inside `createGrid`.
+describe('a filter restored by gridState() is kept when nothing was set on the element', () => {
+  const STATE: NonNullable<GridStateOptions['initial']> = { v: 1, filter: { '': { type: 'advanced', expression: OR } } };
+  const count = (el: DzGridElement<R>) => {
+    const seen: unknown[] = [];
+    el.addEventListener('dzg-filter-changed', (e) => seen.push(advancedOf((e as CustomEvent).detail.filter as FilterModel)));
+    return seen;
+  };
+
+  it('gridState({ initial }): the expression stays; one filter change, the restore\'s, none removing it', async () => {
+    let seen: unknown[] = [];
+    const el = make((e) => ((e.settings = { features: [gridState({ initial: STATE })] }), (seen = count(e))));
+    await tick();
+    expect(el.advancedFilter).toEqual(OR);
+    expect(shown(el)).toBe(2);
+    expect(seen).toEqual([OR]);
+  });
+
+  it('gridState({ persist }): the stored expression stays', async () => {
+    localStorage.setItem('adv-h1', JSON.stringify(STATE));
+    const el = make((e) => (e.settings = { features: [gridState({ persist: { key: 'adv-h1' } })] }));
+    await tick();
+    expect(el.advancedFilter).toEqual(OR);
+    expect(shown(el)).toBe(2);
+  });
+
+  it('set to null by the page before the grid: written (the restored one removed)', async () => {
+    const el = make((e) => ((e.settings = { features: [gridState({ initial: STATE })] }), (e.advancedFilter = null)));
+    await tick();
+    expect(el.advancedFilter).toBeNull();
+    expect(shown(el)).toBe(3);
   });
 });

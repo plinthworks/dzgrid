@@ -1,4 +1,5 @@
 import { fixedInlineStart, placedBy, type Dir, type Point } from './dir.js';
+import { activeIn, focusLost } from './active.js';
 import { setPx } from './render/rows.js';
 import type { Scope } from './render/scope.js';
 import type { GridContext } from './context.js';
@@ -115,10 +116,10 @@ export class PopupHost {
             /* already hidden */
           }
         }
-        const hadFocus = el.contains(doc.activeElement);
+        const hadFocus = el.contains(activeIn(el));
         el.remove();
         const back = (): void => (o.back ? o.back() : at.isConnected ? at.focus({ preventScroll: true }) : this.fallback());
-        const lost = (): boolean => !doc.activeElement || doc.activeElement === doc.body;
+        const lost = (): boolean => focusLost(this.#root);
         // A grid going moves no focus (nothing of it may hear a focus event). Pressed outside: the
         // press focuses what it lands on, after this; the anchor only if that is nothing.
         if (!this.#scope.isDisposed) {
@@ -151,10 +152,11 @@ export class PopupHost {
       if (!items.length) return;
       const first = items[0]!;
       const last = items[items.length - 1]!;
-      if (!e.shiftKey && doc.activeElement === last) {
+      const a = activeIn(el);
+      if (!e.shiftKey && a === last) {
         e.preventDefault();
         first.focus();
-      } else if (e.shiftKey && doc.activeElement === first) {
+      } else if (e.shiftKey && a === first) {
         e.preventDefault();
         last.focus();
       }

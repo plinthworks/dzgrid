@@ -20,11 +20,16 @@ const EPOCH = 25_569;
 const DAY = 86_400_000;
 const blank = (c: ImportCell | undefined): boolean => c == null || (typeof c == 'string' && !c.trim());
 const no = (code: string): Checked => ({ ok: false, code });
+/** A prototype key: never written to (resolveColumns refuses such a column; one made otherwise is not imported). */
+const FORBIDDEN = new Set(['__proto__', 'constructor', 'prototype']);
+const pathOf = (col: ResolvedColumn<unknown>): string[] => col.def.field?.split('.') ?? [col.id];
 
 /** A cell as the column reads it: text as if typed; an Excel number, boolean or serial date as a value (file-import.md 8). */
 function valueOf(col: ResolvedColumn<unknown>, c: ImportCell, ctx: LocaleCtx): Checked {
   if (typeof c == 'object' && c) return no('invalid');
   if (typeof c == 'number' && col.type === 'day') {
+    // NaN or ±Infinity (`<v>abc</v>`, `<v>1e999</v>`): no day, that cell refused.
+    if (!Number.isFinite(c)) return no('day');
     const d = epochDayToDay(Math.floor(c) - EPOCH);
     return d ? { ok: true, value: d } : no('day');
   }
@@ -45,8 +50,9 @@ export function importRows<T>(table: readonly (readonly ImportCell[])[], columns
   const rows: Record<string, unknown>[] = [];
   const h = table.findIndex((r) => r.some((c) => !blank(c)));
   const names = new Map<string, ResolvedColumn<T>>();
-  for (const c of columns) names.set(fold((c.def.header ?? c.id).trim()), c);
-  for (const c of columns) if (!names.has(fold(c.id))) names.set(fold(c.id), c);
+  const safe = columns.filter((c) => !pathOf(c as ResolvedColumn<unknown>).some((k) => FORBIDDEN.has(k)));
+  for (const c of safe) names.set(fold((c.def.header ?? c.id).trim()), c);
+  for (const c of safe) if (!names.has(fold(c.id))) names.set(fold(c.id), c);
   const used = new Set<ResolvedColumn<T>>();
   const at: [number, ResolvedColumn<T>][] = [];
   (table[h] ?? []).forEach((c, i) => {
@@ -68,7 +74,7 @@ export function importRows<T>(table: readonly (readonly ImportCell[])[], columns
         continue;
       }
       // At the column's field, a dotted path made nested; else its id.
-      const path = col.def.field?.split('.') ?? [col.id];
+      const path = pathOf(col as ResolvedColumn<unknown>);
       let o = row;
       for (const k of path.slice(0, -1)) o = (o[k] ??= {}) as Record<string, unknown>;
       o[path.at(-1)!] = r.value;

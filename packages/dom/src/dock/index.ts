@@ -234,7 +234,7 @@ function setup(g: GridContext<unknown>, o: DockOptions, apis: WeakMap<object, Do
     if (now !== was) o.onChange?.(JSON.parse(now)), g.saved?.(src);
     return true;
   };
-  const inside = (s: Side): boolean => A[s].el.contains(doc.activeElement);
+  const inside = (s: Side): boolean => A[s].el.contains((A[s].el.getRootNode() as Document).activeElement);
 
   const add = (s: DockPanelSpec): void => {
     // Same rule as the saved layout: an id every object already has is refused, never a key.
@@ -274,7 +274,7 @@ function setup(g: GridContext<unknown>, o: DockOptions, apis: WeakMap<object, Do
     if (area !== undefined && !side(area)) return refuse('dock.area', area);
     if (!reg.has(id)) return false;
     const s = area ?? (pl[id]!.area as Side);
-    const f = doc.activeElement as HTMLElement | null;
+    const f = ((g.el.root.getRootNode() as Document).activeElement ?? doc.activeElement) as HTMLElement | null;
     if (f && !SIDES.some((x) => A[x].el.contains(f))) backs.set(id, f);
     return act(src, () => {
       pl[id] = { area: s, open: true };
@@ -296,7 +296,7 @@ function setup(g: GridContext<unknown>, o: DockOptions, apis: WeakMap<object, Do
   const collapse = (s: DockArea, on?: boolean, src: ChangeSource = 'api'): boolean => {
     if (!side(s) || !active(s)) return false;
     const col = on ?? !ar[s]?.collapsed;
-    const focus = col && A[s].body.contains(doc.activeElement);
+    const focus = col && A[s].body.contains((A[s].body.getRootNode() as Document).activeElement);
     act(src, () => {
       const a = (ar[s] ??= {});
       if (col) a.collapsed = true;

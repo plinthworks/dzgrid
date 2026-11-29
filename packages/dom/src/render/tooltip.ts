@@ -64,6 +64,8 @@ export class Tooltip {
   #anchor: HTMLElement | null = null;
   /** The row the shown tooltip is about (null: a header's). */
   row: unknown = null;
+  /** A show waiting for its delay: its anchor and row, so a paint that rebinds the cell drops it (audit L2). */
+  waiting: { readonly anchor: HTMLElement; readonly row: unknown } | null = null;
   /** The shown tooltip is the cell's own (a failed save's reason, step 7): hidden at the paint where it no longer is. */
   said = false;
   #cancelShow: (() => void) | null = null;
@@ -95,8 +97,10 @@ export class Tooltip {
     this.#keep();
     this.drop();
     if (delay <= 0) return this.#show(anchor, tip, dir);
+    this.waiting = { anchor, row: tip.row ?? null };
     this.#cancelShow = this.#scope.timeout(() => {
       this.#cancelShow = null;
+      this.waiting = null;
       // Still on the page, and still wanted (the seam's say).
       if (anchor.isConnected && this.seam?.ok?.(anchor) !== false) this.#show(anchor, tip, dir);
     }, delay);
@@ -106,6 +110,7 @@ export class Tooltip {
   drop(): void {
     this.#cancelShow?.();
     this.#cancelShow = null;
+    this.waiting = null;
   }
 
   /** A short grace, so the pointer can cross the gap onto the tooltip. */

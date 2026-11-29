@@ -71,7 +71,7 @@ function setup(g: GridContext<unknown>): FeatureHandle {
       // style (with or without a sheet); the layouts' spacer before the buttons stays out beside it (`[style*=flex-grow]`).
       label.style.flexGrow = drew ? '1' : '';
       const cell = label.closest<HTMLElement>('.dzg-hcell');
-      const now = g.doc.activeElement;
+      const now = (label.getRootNode() as Document).activeElement;
       if (cell && (now === cell || !cell.contains(now))) tab(cell, -1);
       return drew;
     },

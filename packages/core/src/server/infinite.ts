@@ -460,7 +460,7 @@ function createInfinite<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Infin
     changed(all, moved, bad) {
       if (all.length) touch('rows');
       if (moved) refresh();
-      told.push(...bad);
+      for (const p of bad) told.push(p);
       tx = { kind: all.length || moved ? 'delta' : 'none', version: 0, added: [], updated: all, removed: [], problems: [] };
     },
     version: () => view.version,

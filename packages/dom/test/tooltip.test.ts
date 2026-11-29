@@ -104,3 +104,17 @@ describe('overlays, announced', () => {
     expect(live()).toBe(EN.text['announce.error']);
   });
 });
+
+describe('audit L2: a show waiting for its delay', () => {
+  it('is dropped when a paint gives its cell another row: never the old row\'s text on the new one', () => {
+    const { g, tip, cell, over } = make();
+    const c = cell(0, 'n');
+    over(c);
+    vi.advanceTimersByTime(200);
+    // New rows (a live feed): the pooled cell now shows one of them.
+    g.update({ rows: Array.from({ length: 50 }, (_, i) => ({ id: `x${i}`, n: i + 100 })) });
+    vi.advanceTimersByTime(400);
+    expect(Number(c.textContent)).toBeGreaterThanOrEqual(100);
+    expect([tip.hidden, tip.textContent]).toEqual([true, '']);
+  });
+});

@@ -355,7 +355,15 @@ export function range(o: RangeOptions = {}): RangeFeature {
         (reader ??= import('./html/index.js')).then(
           (m) => {
             const now = my === seq && boxOf(at);
-            if (now) put(now, text ? m.tsv(text, cap) : m.readTable(html, win, cap), text, source, D(at));
+            if (!now) return;
+            let src: string[][] | false | null;
+            try {
+              src = text ? m.tsv(text, cap) : m.readTable(html, win, cap);
+            } catch {
+              // A parser that refuses (Trusted Types' `require-trusted-types-for`, audit-security I1): refused as a failed load.
+              return speak('announce.error');
+            }
+            put(now, src, text, source, D(at));
           },
           () => void ((reader = null), my === seq && speak('announce.error')),
         );
@@ -392,7 +400,7 @@ export function range(o: RangeOptions = {}): RangeFeature {
        * (review 5: a paragraph selected elsewhere, then Tab to a cell, copies the cell).
        */
       const ours = (e: Event): boolean => {
-        let a = g.doc.activeElement;
+        let a = (g.el.root.getRootNode() as Document).activeElement;
         while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
         const w = a?.closest('.dzg') === g.el.root ? ownerOf(a, g.el.viewport) : 'outside';
         // `copy` and `cut` sort before `paste`.

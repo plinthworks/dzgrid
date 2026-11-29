@@ -6,6 +6,8 @@ import { definePart } from '@dzgrid/dom';
 import { EN } from '@dzgrid/dom/locales/en';
 import { theming } from '@dzgrid/dom/theme';
 import { sourceRows } from '@dzgrid/core/server';
+import { emit } from '@dzgrid/core/internal';
+import { problem } from '@dzgrid/core';
 import { DzGridElement, defineDzGrid } from '../src/index.js';
 
 type R = { id: string; name: string; n: number };
@@ -379,5 +381,18 @@ describe('<dz-grid> batch editing (1.15.0, edit-batch.md 5, 12)', () => {
     await api.saveAll();
     expect(sent).toEqual([[9]]);
     expect(counts).toEqual([1, 0]);
+  });
+});
+
+// Audit 2026-11-29: `#keep` spread the list into `push`, which overflows the call stack on a huge list.
+describe('a huge problem list', () => {
+  it('is kept without overflowing the stack: the last 100 on problems', async () => {
+    const el = make();
+    await tick();
+    const many = Array.from({ length: 300_000 }, (_, i) => problem('invalid-setting', 'warning', `p${i}`));
+    expect(() => emit(el.grid!.kernel, { type: 'problems', source: 'host', problems: many })).not.toThrow();
+    expect(el.problems.length).toBe(100);
+    expect(el.problems[99]!.path).toBe('p299999');
+    expect(el.problems[0]!.path).toBe('p299900');
   });
 });

@@ -39,7 +39,7 @@ export async function build(
   const text = (n: RowNode<unknown>, col: ResolvedColumn<unknown>): string | undefined =>
     n.kind === 'data' ? g.share?.(n, col) : foot && n === foot.node ? foot.cell(n as FooterNode, col) : n.kind === 'group' || n.kind === 'footer' ? gr?.cell(n as GroupNode | FooterNode, col) : undefined;
   const it = pdfParts(
-    { ...held, columns: g.columns, ctx: g.ctx, widths, groups: g.settings.columns, aggFuncs, text, ...(gr && { groupLabel: gr.label }) },
+    { ...held, columns: g.columns, ctx: g.ctx, reader: g.kernel.reader, widths, groups: g.settings.columns, aggFuncs, text, ...(gr && { groupLabel: gr.label }) },
     { header: o.header, treeColumn: o.treeColumn ?? gr?.column(), groupRows: o.groupRows, ...x, columns, rtl: (x['rtl'] as boolean) ?? g.dir === 'rtl' },
   );
   const Z = ((g.win ?? globalThis) as typeof globalThis).CompressionStream;

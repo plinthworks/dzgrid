@@ -54,9 +54,13 @@ jobs:
       # (one worker: Angular's test environment is set up once per context) measures it too: under CI it fails, not skips.
       - run: npm run typecheck
       - run: npm run build
+      # No public type removed or narrowed against api/*.api.txt (reads dist: after the build).
+      - run: npm run check:api
       - run: npm run example:build
       - run: npm run example:bytes
       - run: npm run test:ci
+      # The suite again in Auckland and Los Angeles, as gate:step.
+      - run: npm run test:tz
       - run: npm run check:size
       - run: npm run check:contrast
       # The example's stamp is fresh here: release:check keeps the build, measures it again, checks the manifests.

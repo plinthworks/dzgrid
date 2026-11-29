@@ -79,14 +79,16 @@ function plug(x: EdEnv): RowPlug {
   };
   const why = (c: string, code: string): string => (code === 'day' ? g.msg('validation.day', { pattern: dayText(g.ctx, today(g)) }) : api().reason(c, code));
   /** The focus in a field of the row, its popup or a node its part owns. */
-  const within = (s: S, a = doc.activeElement): boolean => [...s.fields.values()].some((f) => f.e.root.contains(a) || !!f.e.inside?.(a) || [...f.own].some((n) => n.contains(a)));
-  /** A blur, one task later: the focus out of every field of the row keeps it (as a cell's blur). */
-  const blur = (): void => void scope.timeout(() => S && !within(S) && keep(S, 'blur'), 0);
+  const within = (s: S, a = (g.el.root.getRootNode() as Document).activeElement): boolean => [...s.fields.values()].some((f) => f.e.root.contains(a) || !!f.e.inside?.(a) || [...f.own].some((n) => n.contains(a)));
+  /** A blur, one task later: the focus out of every field of the row keeps it (as a cell's blur) — that row only, and
+   * not while a field it moves to waits for its paint (audit M1). */
+  const blurOf = (s: S) => (): void => void scope.timeout(() => S === s && !s.want && !within(s) && keep(s, 'blur'), 0);
 
   /** A cell's field in the row, made from what the cell shows (or what was typed before it scrolled out). */
   const make = (s: S, col: ResolvedColumn<unknown>, cell: HTMLElement, ch: string | undefined): F | null => {
     const c = col.id;
     const node = kernel.rowOf(s.k)!;
+    const blur = blurOf(s);
     let kd = kind(col)!;
     const d = s.draft.get(c);
     // A failed save reopens with the refused value (edit-save.md 15), else what the cell shows; what was typed wins.

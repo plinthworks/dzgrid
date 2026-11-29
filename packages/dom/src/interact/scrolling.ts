@@ -1,4 +1,5 @@
 import type { GridContext } from '../context.js';
+import { activeIn } from '../active.js';
 import { isOnScrollbar, wheelInline } from '../dir.js';
 import type { FocusControl } from '../keys/focus.js';
 
@@ -15,7 +16,7 @@ export function installScrolling<T>(g: GridContext<T>, focus: FocusControl<T>): 
     const f = kernel.focus;
     // A native scroll right after a focus move or a grid key is the browser bringing the focused
     // element into view, physically: above the cap that is the wrong place, so the grid redoes it (S11, D4).
-    if (moved && f?.kind === 'cell' && scroll.mapper?.scaled && g.now() - g.intentAt < 100 && el.viewport.contains(doc.activeElement)) focus.ensureVisible(f.row, f.column);
+    if (moved && f?.kind === 'cell' && scroll.mapper?.scaled && g.now() - g.intentAt < 100 && el.viewport.contains(activeIn(el.viewport))) focus.ensureVisible(f.row, f.column);
     g.schedule();
   }, { passive: true });
 

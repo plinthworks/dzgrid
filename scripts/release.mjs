@@ -3,7 +3,8 @@
  *
  *   npm run release:check [-- --tag v1.0.0]   the five built manifests agree with each other and with the tag
  *   npm run publish:release [-- --dry-run]    publish what the registry does not have yet, then verify it arrived
- *   npm run publish:latest -- --otp=123456   the same from a laptop (as tzslot: one code, all five)
+ *   npm run publish:latest -- --otp=123456   the same from a laptop (as tzslot: one code, all five); refused off main
+ *                                             unless `--branch-ok`, or with a shipped file changed (laptopProblems)
  *   npm run publish:verify                    the verification alone
  *
  * Run by .github/workflows/release.yml on a `v*` tag, after the gates, with npm's trusted publishing (OIDC): no
@@ -43,6 +44,47 @@ export function releaseProblems(manifests, tag) {
     }
   }
   return problems;
+}
+
+/** What `git diff --name-only HEAD` is asked about before a laptop publish: what ships, or decides what ships. */
+export const SHIPPED_PATHS = ['packages', 'api', 'package.json', 'package-lock.json'];
+
+/**
+ * Before a publish from a laptop (audit 2026-11-29 M6: it published whatever tree was checked out): `problems` refuse
+ * it, `warnings` are printed. `changed`: the paths under SHIPPED_PATHS that differ from HEAD (staged or not; the
+ * owner's own `vite.config.ts` and untracked `playground/` are outside them); `branch`: `git rev-parse --abbrev-ref
+ * HEAD` (`HEAD` when detached); `tags`: the tags on HEAD; `head`: `<short sha> <subject>`; `version`: the built
+ * packages'; `sources`: each package's source manifest version, by name; `root`: the root package.json's version, if any.
+ * A HEAD not tagged `v<version>` only warns: the owner sometimes tags after publishing.
+ */
+export function laptopProblems({ changed, branch, branchOk, tags, head, version, sources, root }) {
+  const problems = changed.map((f) => `${f} differs from HEAD (commit or set it aside first)`);
+  for (const [name, v] of Object.entries(sources)) if (v !== version) problems.push(`${name} is ${v} in its source, ${version} built: run npm run build`);
+  if (root !== undefined && root !== version) problems.push(`the root package.json is ${root}, not ${version}`);
+  if (branch !== 'main' && !branchOk) problems.push(`on ${branch === 'HEAD' ? 'no branch (a detached HEAD)' : `branch ${branch}`}, not main: pass --branch-ok to publish from it`);
+  const warnings = tags.includes(`v${version}`) ? [] : [`HEAD (${head}, on ${branch === 'HEAD' ? 'no branch' : branch}) is not tagged v${version}: tag it once published`];
+  return { problems, warnings };
+}
+
+/** The facts `laptopProblems` reads, from git and the source manifests. */
+export function laptopFacts(version, branchOk) {
+  const git = (...args) => {
+    const r = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${r.stderr.trim()}`);
+    return r.stdout.trim();
+  };
+  const lines = (t) => t.split('\n').filter(Boolean);
+  const sourceOf = (n) => JSON.parse(readFileSync(join(root, 'packages', n, 'package.json'), 'utf8'));
+  return {
+    changed: lines(git('diff', '--name-only', 'HEAD', '--', ...SHIPPED_PATHS)),
+    branch: git('rev-parse', '--abbrev-ref', 'HEAD'),
+    branchOk,
+    tags: lines(git('tag', '--points-at', 'HEAD')),
+    head: git('log', '-1', '--format=%h %s'),
+    version,
+    sources: Object.fromEntries(ORDER.map((n) => [`@dzgrid/${n}`, sourceOf(n).version])),
+    root: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version,
+  };
 }
 
 /** The packages to publish, in order: those whose registry listing (`{ core: ['0.9.0'], … }`) lacks `version`. */
@@ -133,11 +175,19 @@ const main = async () => {
   if (command === 'verify') return verify(check(tag));
   if (command === 'publish') {
     const version = check(tag);
+    // From a laptop (not the release workflow on its tag, which checked the tag against the version): the tree checked.
+    // A dry run only prints what would refuse.
+    if (!(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REF_TYPE === 'tag')) {
+      const { problems, warnings } = laptopProblems(laptopFacts(version, rest.includes('--branch-ok')));
+      for (const w of warnings) console.warn(`⚠ ${w}`);
+      for (const p of problems) console.error(`${dryRun ? '⚠ (dry run) ' : '✖ '}${p}`);
+      if (problems.length && !dryRun) process.exit(1);
+    }
     await publish(version, { dryRun, provenance, otp });
     if (!dryRun) await verify(version);
     return;
   }
-  console.error('Usage: node scripts/release.mjs check|publish|verify [--tag vX.Y.Z] [--dry-run] [--no-provenance] [--otp=123456]');
+  console.error('Usage: node scripts/release.mjs check|publish|verify [--tag vX.Y.Z] [--dry-run] [--no-provenance] [--otp=123456] [--branch-ok]');
   process.exit(1);
 };
 

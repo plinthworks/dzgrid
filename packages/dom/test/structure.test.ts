@@ -392,4 +392,11 @@ describe('the DOM layer’s shape', () => {
     // Nothing else imports the entry or its chunk, the features seam included.
     expect(files(SRC).filter((f) => !/^motion-gsap(\/|\.ts$)/.test(relative(SRC, f)) && /motion-gsap/.test(readFileSync(f, 'utf8').replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm, ''))).map((f) => relative(SRC, f))).toEqual([]);
   });
+
+  it('reads the focus from the root node, never from the document (audit M3: in a shadow root that is the host)', () => {
+    // A document's activeElement only as the fallback for a focus outside the grid's tree (`?? doc.activeElement`).
+    const offenders = files(SRC).flatMap((f) => readFileSync(f, 'utf8').replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm, '').split('\n')
+      .flatMap((l, i) => (/\b(?:doc|document|ownerDocument)\.activeElement\b/.test(l.replace(/\?\? (?:g\.)?doc\.activeElement/g, '')) ? [`${relative(SRC, f)}:${i + 1}`] : [])));
+    expect(offenders).toEqual([]);
+  });
 });

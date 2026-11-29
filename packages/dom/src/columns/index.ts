@@ -404,7 +404,7 @@ export function columns(o: ColumnsOptions = {}): ColumnsFeature {
           // The focused header re-ordered by the paint may lose the DOM focus in some engines (risk R1): given back.
           const c = refocus && g.headerRenderer.cell(refocus);
           refocus = null;
-          if (c && doc.activeElement !== c) g.restoreFocus();
+          if (c && (c.getRootNode() as Document).activeElement !== c) g.restoreFocus();
         },
         destroy() {
           off();

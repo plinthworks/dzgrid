@@ -229,7 +229,7 @@ export function menuList(g: GridContext<unknown>): MenuList {
     // The browser's own keys (F5, Ctrl/Cmd+R, Alt+letter…) stay the browser's; Escape is the popup host's.
     if (k === 'Escape' || e.ctrlKey || e.metaKey || (e.altKey && !arrow) || ([...k].length > 1 && !arrow && !/^(Home|End|Enter|Tab)$/.test(k))) return;
     e.preventDefault();
-    const i = items(L).indexOf(doc.activeElement as HTMLElement);
+    const i = items(L).indexOf((L.list.getRootNode() as Document).activeElement as HTMLElement);
     // The forward arrow opens a submenu, the back arrow closes it: the grid's own reading (mirrored right to left).
     const step = arrow && intentFor(e, { dir: g.dir, owner: 'cell', mac: g.mac });
     if (k === 'ArrowDown' || k === 'ArrowUp') go(L, i + (k === 'ArrowDown' ? 1 : -1));
@@ -257,7 +257,7 @@ export function menuList(g: GridContext<unknown>): MenuList {
 
   made = {
     open(o) {
-      const prev = cur ? cur.prev : doc.activeElement;
+      const prev = cur ? cur.prev : (g.el.root.getRootNode() as Document).activeElement ?? doc.activeElement;
       close(true);
       const c: Cur = { o, prev, root: null! };
       cur = c;

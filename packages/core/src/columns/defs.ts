@@ -458,7 +458,15 @@ export function resolveColumns<T>(tree: readonly ColumnOrGroup<T>[]): {
     }
     if (def.type !== undefined && !COLUMN_TYPES.has(def.type)) return void problems.push(problem('invalid-column', 'error', `${at}.type`));
     if (def.assumeZone !== undefined && !isKnownZone(def.assumeZone)) return void problems.push(problem('unknown-zone', 'error', `${at}.assumeZone`));
+    // A prototype key in the field path: refused even with a value function, an import writes there (an id alone is not imported: import/rows.ts).
+    if ((def.field !== undefined || def.id === "__proto__") && String(def.field ?? def.id).split('.').some((s) => FORBIDDEN_SEGMENTS.has(s))) return void problems.push(problem('invalid-field-path', 'error', `${at}.field`));
     const type = def.type ?? 'text';
+    // A format Intl refuses: told, the column kept; its numbers written as with none (`formattersFor` falls back).
+    try {
+      new Intl.NumberFormat('en', def.numberFormat ?? {});
+    } catch {
+      problems.push(problem('invalid-column', 'warning', `${at}.numberFormat`));
+    }
     const codec = codecFor(def, type);
     if (typeof codec === 'string') return void problems.push(problem('invalid-column', 'error', at, codec));
     let read: (row: Readonly<T>) => unknown;

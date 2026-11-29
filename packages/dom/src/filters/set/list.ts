@@ -64,7 +64,7 @@ export function listView(doc: Document, o: ListHooks): ListView {
   let last = 0;
   const view = (): number => list.clientHeight || 10 * h;
   const shown = (): number => Math.max(1, Math.floor(view() / h));
-  const focused = (): boolean => list.contains(doc.activeElement);
+  const focused = (): boolean => list.contains((list.getRootNode() as Document).activeElement);
 
   const option = (): HTMLElement => {
     const x = el(doc, 'div', 'dzg-fopt');

@@ -82,7 +82,8 @@ const isCode = (s: string): boolean =>
 /** A currency: a Unicode currency sign, three capitals (kept only when a real code), the local forms DA, د.ج, دج, ج.م. */
 const MONEY = '(\\p{Sc}|[A-Z]{3}|DA|د\\.?ج\\.?|ج\\.م\\.?)';
 const LEAD = new RegExp(`^([-+]?)\\s*${MONEY}(?!\\p{L})\\s*`, 'u');
-const TRAIL = new RegExp(`\\s*(?<!\\p{L})${MONEY}\\s*$`, 'u');
+// No white space in the pattern: matched on the text trimmed, then trimmed again before it (`\s*…$` is quadratic).
+const TRAIL = new RegExp(`(?<!\\p{L})${MONEY}$`, 'u');
 const real = (m: RegExpExecArray | null): m is RegExpExecArray => !!m && (!/^[A-Z]{3}$/.test(m[m.length - 1]!) || isCode(m[m.length - 1]!));
 const TICK = /^'(?='?[=+\-@])/;
 const IDENT = /^="(\d+)"$/;
@@ -100,7 +101,10 @@ export function pasteText<T>(text: string, col: ResolvedColumn<T>): string {
     const s = stripMarks(text);
     let m = LEAD.exec(s);
     let u = real(m) ? m[1] + s.slice(m[0].length) : s;
-    if (u === s) u = real((m = TRAIL.exec(s))) ? s.slice(0, m.index) : s;
+    if (u === s) {
+      const t = s.trimEnd();
+      u = real((m = TRAIL.exec(t))) ? t.slice(0, m.index).trimEnd() : s;
+    }
     return u !== s && u.trim() ? u : text;
   }
   if (col.type === 'day') text = text.replace(MIDNIGHT, '$1');

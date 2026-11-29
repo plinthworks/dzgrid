@@ -33,9 +33,39 @@ describe('1.17.0 as npm would receive it', () => {
     walk(theme.exports);
     targets.add(theme.main.replace(/^\.\//, ''));
     targets.add(theme.sass.replace(/^\.\//, ''));
-    expect([...targets].filter((t) => !theme.files.includes(t))).toEqual([]);
+    // `package.json` is in every tarball whatever `files` says (npm's rule); its export is the four others' too.
+    expect(targets.has('package.json')).toBe(true);
+    expect([...targets].filter((t) => t !== 'package.json' && !theme.files.includes(t))).toEqual([]);
     expect(theme.files.some((f: string) => /test|fixture/.test(f))).toBe(false);
     expect(theme.sideEffects).toEqual(['*.css']);
+  });
+
+  // Audit 2026-11-29 M3: `columns-panel.scss` and `dock.scss` `@use 'controls'`, and `_controls.scss` was not in
+  // `files`: both failed to compile from the published package. Every module a shipped sheet loads (`@use`,
+  // `@forward`, `@import`, `meta.load-css`), by Sass's own resolution, is shipped too, the modules it loads in turn.
+  it('every Sass module a shipped .scss loads is shipped too', () => {
+    const theme = pkg('theme');
+    const files = new Set<string>(theme.files);
+    const dir = `${ROOT}packages/theme/`;
+    const missing: string[] = [];
+    const seen = new Set<string>();
+    const visit = (file: string): void => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      const text = readFileSync(dir + file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      for (const m of text.matchAll(/(?:@use|@forward|@import|load-css\()\s*['"]([^'"]+)['"]/g)) {
+        const url = m[1]!;
+        if (url.startsWith('sass:')) continue;
+        const slash = url.lastIndexOf('/');
+        const base = url.slice(0, slash + 1), name = url.slice(slash + 1).replace(/\.(scss|css)$/, '');
+        const found = [`${base}_${name}.scss`, `${base}${name}.scss`, `${base}${name}.css`, `${base}${name}/_index.scss`, `${base}${name}/index.scss`].find((c) => existsSync(dir + c));
+        if (!found || !files.has(found)) missing.push(`${file} → ${url}`);
+        else visit(found);
+      }
+    };
+    for (const f of theme.files as string[]) if (f.endsWith('.scss')) visit(f);
+    expect(missing).toEqual([]);
+    expect(seen.has('_controls.scss')).toBe(true);
   });
 
   // After `npm run pack:local`: the tarballs carry no test source, sandbox, capture or measure result, and each

@@ -22,10 +22,10 @@ on:
     paths: *paths
   workflow_dispatch:
 
+# Read-only for every job, the pull requests' build included; only the deploy job, never run on a pull request, may
+# write to Pages (its own permissions below).
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # One deployment at a time; a newer push does not cancel one already deploying.
 concurrency:
@@ -72,6 +72,9 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

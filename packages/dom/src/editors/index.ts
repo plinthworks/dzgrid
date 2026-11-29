@@ -159,7 +159,7 @@ function setup(g: GridContext<unknown>, o: EditorsOptions, cal: Once<0, Calendar
    * An editor asked for on a cell not mounted yet (reached by Tab, or by Enter's move, keys typed faster than the
    * paint): opened at the paint that mounts it, with the characters typed meanwhile; any other focus drops it.
    */
-  let wait: { k: RowKey; c: string; s: Start; t: string; e?: { key: string; shiftKey: boolean } } | null = null;
+  let wait: { k: RowKey; c: string; s: Start; t?: string | undefined; i: string; e?: { key: string; shiftKey: boolean } } | null = null;
   const told = new Set<string>();
   const tell = (ps: Problem[]): void => void (ps.length && emit(kernel, { type: 'problems', source: 'host', problems: ps }));
   /** Once per column and rule. */
@@ -250,8 +250,9 @@ function setup(g: GridContext<unknown>, o: EditorsOptions, cal: Once<0, Calendar
     // A failed save reopens with the refused value (O2, edit-save.md 15), else what the cell shows.
     const st = api().state(k, c);
     const v = st?.status === 'failed' ? st.refused : g.edit!.read(col!, node.data, k);
-    // Not mounted yet: the key taken, the editor at the paint with what was typed meanwhile (review R1).
-    if (!g.rowRenderer.cell(k, c)) return (wait = w?.k === k && w.c === c ? { ...w, t: w.t + (ch ?? '') } : { k, c, s: start, t: ch ?? textIn(g, col!, v) }), true;
+    // Not mounted yet: the key taken, the editor at the paint with what was typed meanwhile (review R1); `t` only what was
+    // typed, `i` the cell's text: the editor then opens as on the direct path (audit H2).
+    if (!g.rowRenderer.cell(k, c)) return (wait = w?.k === k && w.c === c ? { ...w, t: ch === undefined ? w.t : (w.t ?? w.i) + ch } : { k, c, s: start, t: ch, i: textIn(g, col!, v) }), true;
     // The row header's value as its column shows it (not its cell's text: a part may draw it otherwise, review R6).
     const rh = g.columns.visible()[0]!;
     const name = msg('editors.fieldName', { column: head(col!), row: shownOf(g, rh, g.edit!.read(rh, node.data, k)) });
@@ -457,7 +458,7 @@ function setup(g: GridContext<unknown>, o: EditorsOptions, cal: Once<0, Calendar
       // Enter and Tab are kept for the opening, F2 and Delete change nothing, Escape gives it up.
       if (w && plain && at?.kind === 'cell' && at.row === w.k && at.column === w.c) {
         if (e.key === 'Escape') wait = null;
-        else if (e.key === 'Backspace') w.t = [...w.t].slice(0, -1).join('');
+        else if (e.key === 'Backspace') w.t = [...(w.t ?? w.i)].slice(0, -1).join('');
         else if (e.key === 'Enter' || e.key === 'Tab') w.e = { key: e.key, shiftKey: e.shiftKey };
         else if (e.key !== 'F2' && e.key !== 'Delete') return false;
         return true;

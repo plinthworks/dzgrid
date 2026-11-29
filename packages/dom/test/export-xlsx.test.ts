@@ -212,3 +212,27 @@ describe('title and footer rows (1.14.0, xlsx-export.md 6–10)', () => {
     expect([s.cells['A1'], s.cells['A33']]).toEqual(['Name', 'End']);
   });
 });
+
+describe('audit L5: a cancel with a real deflater', () => {
+  it('leaves no unhandled promise rejection', async () => {
+    (window as { CompressionStream?: unknown }).CompressionStream = NodeCompression;
+    const seen: unknown[] = [];
+    const hear = (e: unknown) => void seen.push(e);
+    process.on('unhandledRejection', hear);
+    try {
+      const rows = Array.from({ length: 3000 }, (_, i) => ({ id: `r${i}`, name: `x${i}`, n: i }));
+      let feature: ReturnType<typeof csvExport> | null = null;
+      let n = 0;
+      const t = xmake({ rows, options: { xlsx: true, onProgress: (p) => void (p.phase === 'building' && ++n === 2 && feature!.cancel()) } });
+      feature = t.feature;
+      let clock = 0;
+      vi.spyOn(t.ctx, 'now').mockImplementation(() => (clock += 20));
+      expect(await t.feature.run('displayed', { format: 'xlsx' })).toBe('cancelled');
+      await flush();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(seen).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', hear);
+    }
+  });
+});

@@ -72,3 +72,60 @@ describe('[(advancedFilter)] (advanced-filter.md 19)', () => {
     expect(t.host.heard).toEqual([ANN, null]);
   });
 });
+
+// Audit 2026-11-29 M2: with both models bound, a host-set expression never reached `filter`, so every later write
+// (a selection, the quick text) set the host's stale filter (expression removed), then the expression again.
+@Component({
+  selector: 't-both',
+  imports: [DzGrid],
+  template: `<dz-grid [rows]="rows" [columns]="columns" [getRowId]="id" [messages]="messages" [(advancedFilter)]="expr" [(filter)]="filter" [(quick)]="quick" (filterChanged)="changes = changes + 1" />`,
+})
+class Both {
+  readonly rows = ROWS;
+  readonly columns = COLUMNS;
+  readonly id = rowId;
+  readonly messages = MESSAGES;
+  readonly expr = signal<FilterExpression | null | undefined>(undefined);
+  readonly filter = signal<FilterModel | undefined>({ n: { type: 'number', op: 'lt', value: 100 } });
+  readonly quick = signal<string | undefined>(undefined);
+  changes = 0;
+}
+
+describe('[(filter)] with [(advancedFilter)]: one write each', () => {
+  function both() {
+    TestBed.configureTestingModule({ providers: [fakeEnv().provider] });
+    const fixture = TestBed.createComponent(Both);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    const ctl = fixture.debugElement.children[0]!.injector.get(DzgController) as DzgController<R>;
+    return { fixture, host: fixture.componentInstance, k: () => ctl.kernel()! };
+  }
+
+  it('the expression set: one filter change, both parts in force; a quick text after it: no filter change', () => {
+    const t = both();
+    t.host.changes = 0;
+    t.host.expr.set(ANN);
+    t.fixture.detectChanges();
+    expect(t.host.changes).toBe(1);
+    expect(t.k().query.filter).toEqual({ n: { type: 'number', op: 'lt', value: 100 }, '': { type: 'advanced', expression: ANN } });
+    t.host.quick.set('ann');
+    t.fixture.detectChanges();
+    t.fixture.detectChanges();
+    expect(t.host.changes).toBe(1);
+    expect(t.k().query.filter['']).toEqual({ type: 'advanced', expression: ANN });
+  });
+
+  it('both set in one turn: one filter change carrying both', () => {
+    const t = both();
+    t.host.changes = 0;
+    t.host.filter.set({ n: { type: 'number', op: 'lt', value: 5 } });
+    t.host.expr.set(ANN);
+    t.fixture.detectChanges();
+    expect(t.host.changes).toBe(1);
+    expect(t.k().query.filter).toEqual({ n: { type: 'number', op: 'lt', value: 5 }, '': { type: 'advanced', expression: ANN } });
+    t.host.expr.set(null);
+    t.fixture.detectChanges();
+    expect(t.host.changes).toBe(2);
+    expect(t.k().query.filter).toEqual({ n: { type: 'number', op: 'lt', value: 5 } });
+  });
+});

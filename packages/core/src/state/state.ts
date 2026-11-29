@@ -118,6 +118,11 @@ const PARTS = ['rowGroups', 'dock', 'pivot'] as const;
 const on = (o: StateOptions | undefined, p: StatePart): boolean => (!o?.include || o.include.includes(p)) && !o?.exclude?.includes(p);
 const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v == 'object' && !Array.isArray(v);
 const whole = (n: unknown, min: number): n is number => Number.isInteger(n) && (n as number) >= min;
+/**
+ * Whether plain data nests deeper than a saved filter can (the advanced filter's five levels, the combined filter's three,
+ * with room): the query's key is read recursively and overflows the stack on 4 000 levels. Stops at the limit.
+ */
+const deep = (v: unknown, d = 0): boolean => d > 32 || (!!v && typeof v == 'object' && Object.values(v).some((x) => deep(x, d + 1)));
 
 /** Every column, hidden ones too, in the order the model sorts them (each segment by `order ?? place`; ties: asked first). */
 const fullOrder = (m: ColumnModel<any>): ColumnState[] => {
@@ -265,7 +270,7 @@ export function restoreState<T>(k: GridKernel<T>, raw: unknown, env: StateEnv = 
         ? Object.fromEntries(Object.entries(isObj(s.filter) ? s.filter : bad('filter') ?? {}).filter(([id, f]) => {
           // The advanced filter (key '', advanced-filter.md 8): checked when it filters, as any filter.
           const col = !id || m.get(id);
-          return !col ? say('state-column', `filter.${id}`) : isObj(f) || bad(`filter.${id}`);
+          return !col ? say('state-column', `filter.${id}`) : (isObj(f) && !deep(f)) || bad(`filter.${id}`);
         }))
         : q.filter,
       quick: has('quick') ? (typeof s.quick == 'string' ? s.quick : bad('quick') ?? q.quick) : q.quick,

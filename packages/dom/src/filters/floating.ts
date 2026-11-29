@@ -57,7 +57,7 @@ export function floatingRow(g: GridContext<unknown>, resolve: Resolve, commit: C
       openFilter: () => popup.toggle(col.id, cell.querySelector<HTMLElement>('[aria-haspopup]') ?? cell),
     });
     // One tab stop for the grid: the cell's controls only while the focus is in them.
-    const at = g.doc.activeElement;
+    const at = (cell.getRootNode() as Document).activeElement;
     if (at === cell || !cell.contains(at)) tab(cell, -1);
     // The grid reads as read-only; a cell holding a box is not.
     if (cell.querySelector('input')) cell.setAttribute('aria-readonly', 'false');

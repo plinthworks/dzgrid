@@ -431,3 +431,23 @@ describe('gaps: touch', () => {
     expect(t.field()).toBeNull();
   });
 });
+
+describe('audit H2: an editor opened at the paint gets the cell as its initial text, not as typed text', () => {
+  it('F2 on an instant cell not mounted yet: the field shows its own text with the seconds; Enter keeps the value unchanged', () => {
+    const cols = [...ECOLS, { id: 't', header: 'When', type: 'instant', width: 160, editable: true }] as ColumnDef<R, any>[];
+    const rows = rowsOf(60).map((r) => ({ ...r, t: '2026-03-12T14:30:45Z' })) as R[];
+    const t = deferred({ columns: cols, rows, settings: { locale: 'en-US', timeZone: 'UTC' } as never }); // two settings of the grid's, typed by the support's row shape
+    t.g.api.focusCell(k('r3'), 't');
+    t.flush();
+    t.cell('r3', 't')!.focus();
+    t.g.kernel.dispatch({ type: 'focus.set', focus: { kind: 'cell', row: k('r40'), column: 't' } }, 'user');
+    t.ctx.restoreFocus();
+    expect(t.cell('r40', 't')).toBeNull();
+    press(t, 'F2');
+    t.flush();
+    expect(t.field()!.value).toBe('03/12/2026 14:30:45');
+    press(t, 'Enter');
+    expect(t.field()).toBeNull();
+    expect(t.of('cellEdited').map((e) => e.value)).toEqual([]);
+  });
+});

@@ -15,7 +15,9 @@ import { intlTag, type LocaleCtx } from './locale.js';
  * - a single one that is the locale's group is a group only when exactly three
  *   digits follow it — otherwise the text is refused;
  * - a single one that is neither is the decimal.
- * Groups after the first hold exactly three digits; the first, one to three.
+ * Groups after the first hold exactly three digits; the first, one to three —
+ * or, in a locale that writes so (en-IN, hi-IN: 12,34,567), the last three and
+ * the others two, the first one or two.
  */
 
 export interface NumberSeparators {
@@ -24,7 +26,8 @@ export interface NumberSeparators {
 }
 
 const separators = new Map<string, NumberSeparators>();
-
+/** The signs of the locales that group by two before the last three (en-IN, hi-IN: 12,34,567). */
+const twos = new WeakSet<NumberSeparators>();
 /** The locale's group and decimal signs, from its own formatting of 1 234 567.5. */
 export function separatorsFor(ctx: LocaleCtx): NumberSeparators {
   const tag = intlTag({ locale: ctx.locale, numerals: 'latn' });
@@ -32,13 +35,16 @@ export function separatorsFor(ctx: LocaleCtx): NumberSeparators {
   if (!s) {
     let group = ',';
     let decimal = '.';
+    let sizes = '';
     for (const p of new Intl.NumberFormat(tag).formatToParts(1234567.5)) {
       if (p.type === 'group') group = p.value;
       if (p.type === 'decimal') decimal = p.value;
+      if (p.type === 'integer') sizes += p.value.length;
     }
     s = { group, decimal };
     if (separators.size >= 64) separators.clear();
     separators.set(tag, s);
+    if (sizes === '223') twos.add(s);
   }
   return s;
 }
@@ -54,9 +60,9 @@ export function readNumber(text: string, ctx: LocaleCtx): number | null {
   if (s[0] === '-' || s[0] === '\u2212') { sign = '-'; s = s.slice(1); }
   else if (s[0] === '+') s = s.slice(1);
 
+  // The sign, then the white space before it, cut apart: one regex `\s*%$` is quadratic on long white space.
   let percent = false;
-  const pct = /\s*[%\u066A]$/.exec(s);
-  if (pct) { percent = true; s = s.slice(0, pct.index); }
+  if (/[%\u066A]$/.test(s)) { percent = true; s = s.slice(0, -1).trimEnd(); }
 
   let exponent = 0;
   const exp = /[eE]([+-]?\d+)$/.exec(s);
@@ -113,8 +119,11 @@ function splitMantissa(s: string, sep: NumberSeparators): { int: string; frac: s
   const groups = intPart.split(/[.,\u066C \u00A0\u2007\u2009\u202F'\u2019]/);
   if (groups.length > 1) {
     // A leading zero before a group (0,500) is no grouping anyone writes.
-    if (!/^[1-9][0-9]{0,2}$/.test(groups[0]!)) return null;
-    for (let i = 1; i < groups.length; i++) if (!/^[0-9]{3}$/.test(groups[i]!)) return null;
+    // Groups of `w` then a last of three, the first one to `w` digits: threes anywhere, twos where the locale writes so.
+    // (Digits only: the text was checked above.)
+    const n = groups.length;
+    const by = (w: number): boolean => groups.every((g, i) => (i ? g.length === (i < n - 1 ? w : 3) : g.length <= w && /^[1-9]/.test(g)));
+    if (!by(3) && !(twos.has(sep) && by(2))) return null;
   } else if (!/^[0-9]*$/.test(groups[0]!)) return null;
   return { int: groups.join(''), frac };
 }

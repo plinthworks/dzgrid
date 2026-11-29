@@ -152,13 +152,19 @@ function setup(g: GridContext<unknown>, o: StatusBarOptions, apis: WeakMap<objec
   let selection: { readonly count: number | null } = { count };
   let told = false;
   /** `n` in format `f`; a format Intl refuses (a currency without its code…): the plain number, told once, never a throw. */
+  const valid = new WeakMap<NumberFormatSpec, boolean>();
   const write = (n: number, f: NumberFormatSpec, avg?: boolean): string => {
-    try {
-      return formattersFor(g.ctx).number(avg ? mean(f) : f)(n);
-    } catch {
-      if (!told) (told = true), emit(k, { type: 'problems', source: 'host', problems: [problem('invalid-setting', 'warning', 'statusBar.numberFormat')] });
-      return formattersFor(g.ctx).number(avg ? mean(PLAIN) : PLAIN)(n);
+    let ok = valid.get(f);
+    if (ok === undefined) {
+      // The core falls back without a throw; the bar still checks, to tell it and keep its own plain mean.
+      try { new Intl.NumberFormat('en', f), (ok = true); } catch { ok = false; }
+      valid.set(f, ok);
     }
+    if (!ok) {
+      if (!told) (told = true), emit(k, { type: 'problems', source: 'host', problems: [problem('invalid-setting', 'warning', 'statusBar.numberFormat')] });
+      f = PLAIN;
+    }
+    return formattersFor(g.ctx).number(avg ? mean(f) : f)(n);
   };
   const format = (n: number, column?: string): string => write(n, (column && g.columns.get(column)?.def.numberFormat) || {});
   const figure = (f: Fig): string | null => {

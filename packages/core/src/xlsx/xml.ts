@@ -28,7 +28,11 @@ export function colName(i: number): string {
 
 /** A name Excel takes for a sheet: `[]:*?/\` and control characters removed, no `'` at either end, at most 31 characters (a pair never split), `Sheet1` when empty. */
 export function sheetNameOf(name: unknown): string {
-  let s = String(name ?? '').replace(/[[\]:*?/\\\0-\x1f]/g, '').trim().replace(/^'+|'+$/g, '');
+  let s = String(name ?? '').replace(/[[\]:*?/\\\0-\x1f]/g, '').trim().replace(/^'+/, '');
+  // The end's quotes by a loop: `'+$` is quadratic on a long run of quotes.
+  let e = s.length;
+  while (e > 0 && s[e - 1] === "'") e--;
+  s = s.slice(0, e);
   if (s.length > 31) s = s.slice(0, /[\ud800-\udbff]/.test(s[30]!) ? 30 : 31);
   return s.replace(/'+$/, '').trim() || 'Sheet1';
 }

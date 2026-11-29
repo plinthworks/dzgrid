@@ -1,4 +1,4 @@
-import { advancedOf, instantToDayIn, problem, setAdvanced, type ColumnFilter, type FilterExpression, type GridKernel, type Json, type ResolvedColumn } from '@dzgrid/core';
+import { advancedOf, instantToDayIn, problem, setAdvanced, type ColumnFilter, type FilterExpression, type GridKernel, type Json, type ResolvedColumn, type ValueList, type ValuesHandle, type ValuesOptions } from '@dzgrid/core';
 import { emit } from '@dzgrid/core/internal';
 import { mounted, needTexts, type Mounted } from '@dzgrid/dom/internal';
 import type { GridContext } from '../context.js';
@@ -152,10 +152,49 @@ function setup(g: GridContext<unknown>, apis: WeakMap<object, AdvancedFilterApi>
       // A draft that filters nothing yet (`cancel`) leaves the condition empty: left out at Apply.
       set: (next) => void (d.filter = next === null ? null : custom ? { type: 'custom', kind: f.kind, state: next } : (next as ColumnFilter)),
       close: () => apply(),
-      values: (v) => k.values(col.id, v),
+      values: (v) => share(col.id, v),
     } as Omit<C, keyof PartBase>);
   };
 
+  /**
+   * A column's value list for each condition naming it (audit M2): the kernel keeps one handle per column, so the
+   * conditions share it, searched with the text of the last one that asked; each keeps the list last answered to its text.
+   */
+  type P = ValuesHandle & { q: string; tell(): void };
+  const lists = new Map<string, { h: ValuesHandle; q: string; ps: Set<P> }>();
+  const trim = (t: unknown): string => String(t ?? '').trim();
+  const share = (c: string, v: ValuesOptions = {}): ValuesHandle => {
+    let s = lists.get(c);
+    if (!s) {
+      const x = { h: k.values(c, v), q: trim(v.search), ps: new Set<P>() };
+      x.h.subscribe(() => x.ps.forEach((p) => p.q === x.q && p.tell()));
+      lists.set(c, (s = x));
+    }
+    const S = s;
+    const fns = new Set<() => void>();
+    let r: ValueList | null = null;
+    const ask = (): void => (S.q === p.q ? p.tell() : S.h.search((S.q = p.q)));
+    const p: P = {
+      q: trim(v.search),
+      get status() { return p.q === S.q ? S.h.status : 'idle'; },
+      get result() { return r; },
+      get available() { return S.h.available; },
+      get failure() { return S.h.failure; },
+      get problems() { return S.h.problems; },
+      tell: () => void ((r = S.h.result), fns.forEach((f) => f())),
+      search(t) {
+        if (S.ps.has(p) && trim(t) !== p.q) (p.q = trim(t)), ask();
+      },
+      refresh: () => void (S.ps.has(p) && (S.q === p.q ? S.h.refresh() : ask())),
+      subscribe: (f) => (fns.add(f), () => void fns.delete(f)),
+      close() {
+        if (S.ps.delete(p) && (fns.clear(), !S.ps.size)) S.h.close(), lists.delete(c);
+      },
+    };
+    S.ps.add(p);
+    ask();
+    return p;
+  };
   const drop = (n: N): void => (n.g ? n.items.forEach(drop) : n.m.clear());
   /** Conditions numbered in reading order, groups named by their join. */
   const names = (): void => {
@@ -327,7 +366,8 @@ function setup(g: GridContext<unknown>, apis: WeakMap<object, AdvancedFilterApi>
 
   const open = (anchor?: HTMLElement): boolean => {
     if (ref) return true;
-    if (!fx()) return false;
+    // A grid destroyed (a bound button's click after it, audit N3): nothing to open on.
+    if (g.scope.isDisposed || !fx()) return false;
     texts();
     fill(get());
     const at = anchor ?? bound ?? g.el.root;

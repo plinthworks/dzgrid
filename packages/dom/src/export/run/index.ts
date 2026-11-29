@@ -258,7 +258,7 @@ export async function run(g: GridContext<unknown>, o: CsvExportOptions, r: RunAr
         const gr = g.grouped;
         const tc = o.treeColumn ?? gr?.column();
         const it = csvChunks(
-          { rows: rows.rows, at: rows.at, columns: g.exportColumns?.() ?? g.columns, ctx: g.ctx, ...spans, aggFuncs: fns, ...(gr && { groupLabel: gr.label }) },
+          { rows: rows.rows, at: rows.at, columns: g.exportColumns?.() ?? g.columns, ctx: g.ctx, reader: g.kernel.reader, ...spans, aggFuncs: fns, ...(gr && { groupLabel: gr.label }) },
           { ...o, ...(tc !== undefined && { treeColumn: tc }), ...(gr && { tree: o.tree ?? (gr.by().length ? 'level' : 'none') }), columns: request.columns, chunkRows: ROWS_PER_CHUNK },
         );
         const b = batcher();

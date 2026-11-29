@@ -371,6 +371,11 @@ export function createPainter<T>(g: GridContext<T>, after: { rovingStop(d: Displ
     // another row or new data (a sort, a filter, an update): hidden, its text would be stale.
     const tipAt = g.tip.anchor;
     const tipRow = tipAt?.closest('.dzg-row');
+    const wt = g.tip.waiting;
+    const wr = wt?.anchor.closest('.dzg-row');
+    const wk = wr && rowRenderer.keyOf(wr);
+    // One waiting for its delay on a cell that now shows another row: dropped too (audit L2).
+    if (wt && (!wt.anchor.isConnected || wt.row !== (wk ? rows.row(wk)?.data : null))) g.tip.drop();
     // A failed save's reason once the cell is no longer failed (saved, undone, its source changed: step 7) too.
     const tipKey = tipRow && rowRenderer.keyOf(tipRow);
     if (tipAt && (!tipAt.isConnected || g.tip.row !== (tipKey ? rows.row(tipKey)?.data : null))) g.tip.hide();

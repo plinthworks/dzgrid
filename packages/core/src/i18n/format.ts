@@ -60,11 +60,17 @@ function build(ctx: LocaleCtx): Formatters {
       let fn = numbers.get(key);
       if (!fn) {
         const general = spec.minimumFractionDigits === undefined && spec.maximumFractionDigits === undefined && spec.style !== 'currency';
-        const nf = new Intl.NumberFormat(tag, {
-          ...spec,
-          // "General": up to 15 significant digits, so 0.1 + 0.2 shows as 0.3.
-          ...(general && { maximumSignificantDigits: 15 }),
-        });
+        let nf: Intl.NumberFormat;
+        try {
+          nf = new Intl.NumberFormat(tag, {
+            ...spec,
+            // "General": up to 15 significant digits, so 0.1 + 0.2 shows as 0.3.
+            ...(general && { maximumSignificantDigits: 15 }),
+          });
+        } catch {
+          // A spec Intl refuses (resolveColumns tells it): "General", never a throw from a paint, a search or a status bar.
+          nf = new Intl.NumberFormat(tag, { maximumSignificantDigits: 15 });
+        }
         fn = (n: number) => nf.format(n === 0 ? 0 : n);
         if (numbers.size >= 64) numbers.clear();
         numbers.set(key, fn);

@@ -220,16 +220,17 @@ export function createRowStore<T>(getRowId: (row: T) => RowIdInput, same?: (a: T
       }
 
       // Structural: new arrays and a fresh Map.
-      const rows: T[] = [];
-      const ids: string[] = [];
+      let rows: T[] = [];
+      let ids: string[] = [];
       for (let i = 0; i < prev.count; i++) {
         if (removed.has(i)) continue;
         rows.push(replaced.get(i) ?? prev.rows[i]!);
         ids.push(prev.ids[i]!);
       }
       const at = Math.min(addAt ?? rows.length, rows.length);
-      rows.splice(at, 0, ...adds.map((a) => a.row));
-      ids.splice(at, 0, ...adds.map((a) => a.id));
+      // `concat`, not a spread call: past ~100 000 added rows a spread call overflows the stack.
+      rows = rows.slice(0, at).concat(adds.map((a) => a.row), rows.slice(at));
+      ids = ids.slice(0, at).concat(adds.map((a) => a.id), ids.slice(at));
       const map = new Map<string, number>();
       for (let i = 0; i < ids.length; i++) map.set(ids[i]!, i);
       return publish(rows, ids, map, { kind: 'structural' }, keys, problems, prev.count);

@@ -117,7 +117,8 @@ export function columnsChooser(o: ColumnsChooserOptions = {}): ColumnsChooserFea
 
       /** The list drawn again from the model (search, groups, ticks, edges); the focused row keeps the focus by its column. */
       const draw = (): void => {
-        const had = list.contains(doc.activeElement) ? doc.activeElement!.closest('li')?.dataset['col'] : undefined;
+        const a = (list.getRootNode() as Document).activeElement;
+        const had = list.contains(a) ? a!.closest('li')?.dataset['col'] : undefined;
         chains = new Map();
         walk(g.settings.columns, []);
         const shown = new Set(m.visible().map((c) => c.id));
