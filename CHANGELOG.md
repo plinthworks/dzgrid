@@ -37,6 +37,24 @@ default unchanged.
   the same rows give the same bytes, Node too) and a lazy chunk; the cell menu's `use.pdf` with `locales/<lang>-pdf`.
 
 ### Fixed
+- **Code audit, 2026-11-29** (owner « fais relire le code… audit sur tout plus la sécurité », « corrige »):
+  - CSV, Excel and PDF files write a cell's committed edit, as the screen, print, JSON and the clipboard do.
+  - A cell editor opened on a column not yet drawn (Tab in a wide grid) starts from the cell's text, not as if it had
+    been typed: Enter saves nothing, seconds are kept.
+  - The row editor: Tab past the last field no longer closes the next row; a grid in a shadow root reads its focus
+    from its own root (menus, popups, the row editor, the fill handle).
+  - The advanced filter: two conditions on the same list column each answer their own search.
+  - `<dz-grid>` keeps an advanced filter restored by `gridState`; Angular writes `[(filter)]` with
+    `[(advancedFilter)]` once, tells a `[locale]` / `[timeZone]` Intl refuses (`invalid-setting`) instead of throwing,
+    makes the grid when `messages` come later, and emits `(gridReady)` after the first render (no NG0100).
+  - Never a throw: adding 200 000 rows at once, pasting 100 000 cells, an invalid `numberFormat` (now
+    `invalid-column`), a non-finite date cell in an imported file (that cell refused), a saved filter nested deeper
+    than 32 (`state-field`). Indian digit grouping (`12,34,567.5`) reads back.
+  - Security hardening: number and money texts read in linear time (a long pasted text froze the page); the CSV group
+    count gets the formula guard; no field path through `__proto__`, `constructor`, `prototype`; an HTML paste the
+    browser refuses and a cancelled Excel export leave no unhandled rejection.
+  - The theme package ships `_controls.scss` (its Sass sources compile); `publish` refuses changed package files or a
+    branch other than `main`; the release workflow runs `check:api` and `test:tz`.
 - **A full-width row's named part is drawn** (found in the owner's demo, 2026-11-22): `fullWidth` answering
   `{ part: 'name' }` was typed and documented but ignored — the row always drew the first visible column's cell. The
   registered `cell` part of that name now draws it (an Angular `dzgPart` template or `componentPart('cell', C)` too),

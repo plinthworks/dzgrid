@@ -3,7 +3,7 @@
   "entries": {
     "@dzgrid/core": {
       "file": "packages/core/src/index.ts",
-      "maxGzip": 30300
+      "maxGzip": 30500
     },
     "@dzgrid/core/server": {
       "file": "packages/core/src/server.ts",
@@ -22,7 +22,7 @@
     },
     "@dzgrid/core/xlsx": {
       "file": "packages/core/src/xlsx.ts",
-      "maxGzip": 7650,
+      "maxGzip": 7700,
       "over": "@dzgrid/core"
     },
     "@dzgrid/core/xlsx-detail": {
@@ -102,7 +102,7 @@
     },
     "@dzgrid/core/state": {
       "file": "packages/core/src/state.ts",
-      "maxGzip": 1640,
+      "maxGzip": 1660,
       "over": "@dzgrid/core"
     },
     "@dzgrid/core/row-gaps": {
@@ -655,7 +655,7 @@
     },
     "@dzgrid/dom": {
       "file": "packages/dom/src/index.ts",
-      "maxGzip": 26300,
+      "maxGzip": 26400,
       "external": [
         "@dzgrid/core",
         "@dzgrid/core/internal"
@@ -663,7 +663,7 @@
     },
     "@dzgrid/dom/popup": {
       "file": "packages/dom/src/popup.ts",
-      "maxGzip": 1700,
+      "maxGzip": 1710,
       "external": [
         "@dzgrid/core",
         "@dzgrid/core/internal",
@@ -692,7 +692,7 @@
     },
     "@dzgrid/dom/slots": {
       "file": "packages/dom/src/slots.ts",
-      "maxGzip": 1425,
+      "maxGzip": 1430,
       "external": [
         "@dzgrid/core",
         "@dzgrid/core/internal",
@@ -744,7 +744,7 @@
     },
     "@dzgrid/dom/export: xlsx (lazy)": {
       "file": "packages/dom/src/export/xlsx/index.ts",
-      "maxGzip": 1122,
+      "maxGzip": 1130,
       "external": [
         "@dzgrid/core",
         "@dzgrid/core/internal",
@@ -919,7 +919,7 @@
     },
     "@dzgrid/dom/editors": {
       "file": "packages/dom/src/editors.ts",
-      "maxGzip": 6900,
+      "maxGzip": 6910,
       "over": "@dzgrid/dom/popup",
       "external": [
         "@dzgrid/core",
@@ -1008,7 +1008,7 @@
     },
     "@dzgrid/dom/range": {
       "file": "packages/dom/src/range.ts",
-      "maxGzip": 5200,
+      "maxGzip": 5220,
       "over": "@dzgrid/dom",
       "external": [
         "@dzgrid/core",
@@ -1085,7 +1085,7 @@
     },
     "@dzgrid/dom/find": {
       "file": "packages/dom/src/find.ts",
-      "maxGzip": 2690,
+      "maxGzip": 2700,
       "over": "@dzgrid/dom",
       "external": [
         "@dzgrid/core",
@@ -1269,7 +1269,7 @@
     },
     "@dzgrid/dom/responsive": {
       "file": "packages/dom/src/responsive.ts",
-      "maxGzip": 3700,
+      "maxGzip": 3720,
       "over": "@dzgrid/dom",
       "external": [
         "@dzgrid/core",
@@ -1403,7 +1403,7 @@
     },
     "@dzgrid/dom/internal": {
       "file": "packages/dom/src/internal.ts",
-      "maxGzip": 3876,
+      "maxGzip": 3890,
       "external": [
         "@dzgrid/core",
         "@dzgrid/core/internal",
@@ -1532,7 +1532,7 @@
       "css": [
         "packages/theme/dzgrid.css"
       ],
-      "maxGzip": 94000,
+      "maxGzip": 94500,
       "external": [
         "@angular/*",
         "rxjs",
@@ -1567,7 +1567,7 @@
     },
     "@dzgrid/angular": {
       "file": "packages/angular/dist/fesm2022/dzgrid-angular.mjs",
-      "maxGzip": 8960,
+      "maxGzip": 9300,
       "external": [
         "@angular/*",
         "@dzgrid/*",
@@ -1578,7 +1578,7 @@
     },
     "@dzgrid/element": {
       "file": "packages/element/src/index.ts",
-      "maxGzip": 1785,
+      "maxGzip": 1840,
       "over": "@dzgrid/dom",
       "external": [
         "@dzgrid/core",
