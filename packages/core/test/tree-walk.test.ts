@@ -119,9 +119,10 @@ function walk(seed: number, mode: 'ancestors' | 'subtree') {
       expect(d.childrenAt(at), `${label}: childrenAt ${id}`).toBe(kidsShown(id));
       expect(d.parentOf(k(id)), `${label}: parentOf ${id}`).toBe(parent.get(id) ? k(parent.get(id)!) : null);
     }
-    // Repairs: one tree-orphan per row naming a parent that is not there.
+    // Repairs: one tree-orphan telling how many rows name a parent that is not there (none: no problem).
     const present = new Set(rows.map((r) => r.id));
-    expect(model.problems.filter((p) => p.code === 'tree-orphan').length, `${label}: orphans`).toBe(rows.filter((r) => r.p && !present.has(r.p)).length);
+    const orphans = rows.filter((r) => r.p && !present.has(r.p)).length;
+    expect(model.problems.filter((p) => p.code === 'tree-orphan').map((p) => p.detail), `${label}: orphans`).toEqual(orphans ? [String(orphans)] : []);
     expect(new Set([...kernel.expansion]), `${label}: the user's set`).toEqual(new Set([...open].map(k)));
     expect(model.counts.filtered, `${label}: counts.filtered`).toBe(matches ? matches.size : rows.length);
     // rowExpanded: only for an expand that changed something, keys only.

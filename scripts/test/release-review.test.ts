@@ -16,12 +16,12 @@ const NAMES = ['core', 'dom', 'angular', 'theme', 'element'];
 const VERSIONS = Object.fromEntries(NAMES.map((n) => [pkg(n).name, pkg(n).version]));
 
 describe('1.17.0 as npm would receive it', () => {
-  it('each manifest, once pinned as build.mjs does, has its @dzgrid peers on ^1.17.0', () => {
+  it('each manifest, once pinned as build.mjs does, has its @dzgrid peers on exactly its own version (owner 2026-12-01)', () => {
     for (const n of NAMES) {
       const pinned = pinPeers(pkg(n), VERSIONS);
       expect(peerProblems(n, pinned, VERSIONS), n).toEqual([]);
       for (const [dep, range] of Object.entries((pinned.peerDependencies ?? {}) as Record<string, string>)) {
-        if (dep.startsWith('@dzgrid/')) expect(range, `${n} → ${dep}`).toBe('^1.17.0');
+        if (dep.startsWith('@dzgrid/')) expect(range, `${n} → ${dep}`).toBe(VERSIONS[dep]);
       }
     }
   });
@@ -164,7 +164,7 @@ describe('1.17.0 as npm would receive it', () => {
     }
     const dom = manifestOf('dom');
     expect(Object.keys(dom.peerDependencies)).toEqual(expect.arrayContaining(['@dzgrid/core', 'gsap', '@tzslot/core', '@tzslot/dom']));
-    expect(dom.peerDependencies['@dzgrid/core']).toBe(local ? V : '^1.17.0');
+    expect(dom.peerDependencies['@dzgrid/core']).toBe(V); // owner 2026-12-01: exact, the local pack too
     // Not bundled: no shipped module carries gsap's or tzslot's code, only imports of them.
     for (const f of listOf('dom').filter((x) => x.endsWith('.js'))) {
       const text = readFileSync(join(unpack('dom'), f), 'utf8');

@@ -43,6 +43,8 @@ keys of `tree-keys.md`; sorts by a column; scrolls a tree of a million rows.
   (`parentId`), nested arrays (`children`), or a path of labels per row (`path(row)`). A parent id
   that names no row puts the row at the root and reports `tree-orphan`; a cycle puts the rows it
   makes unreachable at the root and reports `tree-cycle` (never a hang: the walk is iterative).
+  Each is one problem whose detail is how many rows (owner 2026-12-01: a problem never names a
+  row), told again only when that number changes.
   With nested arrays, row ids must be unique across the whole tree (`duplicate-row-id`). With
   paths, a missing level becomes a filler row whose key is made from the path (`groupKey`).
   Exactly one of `parentId`, `children`, `path` (step 5): none or several give `tree-shape` (error;

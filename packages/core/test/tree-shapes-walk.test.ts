@@ -250,7 +250,8 @@ function walk(seed: number, shape: 'children' | 'path', mode: 'ancestors' | 'sub
     expect(d.dataCount, `${label}: dataCount`).toBe(dataShown);
     expect(model.counts.filtered, `${label}: counts.filtered`).toBe(matches ? matches.size : rows.length);
     const present = new Set(rows.map((r) => r.id));
-    expect(model.problems.filter((p) => p.code === 'tree-orphan').length, `${label}: orphans`).toBe(shape === 'path' ? 0 : rows.filter((r) => index.has(r.id) && !present.has(index.get(r.id)!)).length);
+    const orphans = shape === 'path' ? 0 : rows.filter((r) => index.has(r.id) && !present.has(index.get(r.id)!)).length;
+    expect(model.problems.filter((p) => p.code === 'tree-orphan').map((p) => p.detail), `${label}: orphans`).toEqual(orphans ? [String(orphans)] : []); // one problem, the count
     // The open set: the user's keys, a filler's kept while it is gone.
     expect(new Set([...kernel.expansion]), `${label}: the user's set`).toEqual(new Set([...open].map(keyOf)));
     const ex = events.filter((e) => e.type === 'rowExpanded');

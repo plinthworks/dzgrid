@@ -33,6 +33,7 @@ export function structure<T>(snap: RowSnapshot<T>, parentId: (row: T, id: string
   const n = snap.count;
   const parent = new Int32Array(n);
   const problems: Problem[] = [];
+  let orphans = 0;
   for (let i = 0; i < n; i++) {
     let raw: unknown;
     try {
@@ -45,12 +46,13 @@ export function structure<T>(snap: RowSnapshot<T>, parentId: (row: T, id: string
     if (raw !== null && raw !== undefined && raw !== '') {
       const id = canonicalId(raw);
       p = id === null ? -1 : snap.lookup(id);
-      // Told by the row's id, not its place: a removal elsewhere does not make it a new problem.
-      if (p < 0) problems.push(problem('tree-orphan', 'warning', 'parentId', snap.ids[i]));
+      if (p < 0) orphans++;
     }
     parent[i] = p;
   }
-  return finish(n, parent, problems, snap.ids);
+  // One problem, how many (owner 2026-12-01: a problem never names a row): a removal elsewhere tells nothing new.
+  if (orphans) problems.push(problem('tree-orphan', 'warning', 'parentId', String(orphans)));
+  return finish(n, parent, problems);
 }
 
 /**
@@ -129,15 +131,16 @@ export function pathStructure<T>(snap: RowSnapshot<T>, path: (row: T) => readonl
     // The key as made from that path, or it names nothing ('g:01:a' is not 'g:1:a').
     return t >= 0 && keyOf(node[t]!) === key ? node[t]! : -1;
   };
-  return { ...finish(n, parent, [], snap.ids), at, keyOf, pathOf };
+  return { ...finish(n, parent, []), at, keyOf, pathOf };
 }
 
 /** Cycles broken, depths and children counted, over `parent` (rows first, then fillers). */
-function finish(rows: number, parent: Int32Array, problems: Problem[], ids: readonly string[]): Structure {
+function finish(rows: number, parent: Int32Array, problems: Problem[]): Structure {
   const n = parent.length;
   // Cycles (a row its own ancestor): each walk up marks its path; meeting the path again closes a
   // cycle, broken at its first row in source order, which becomes a root (tree-cycle).
   const state = new Uint8Array(n);
+  let cycles = 0;
   const path = new Int32Array(n);
   for (let s = 0; s < n; s++) {
     let len = 0;
@@ -151,10 +154,11 @@ function finish(rows: number, parent: Int32Array, problems: Problem[], ids: read
       let first = x;
       for (let m = parent[x]!; m !== x; m = parent[m]!) if (m < first) first = m;
       parent[first] = -1;
-      problems.push(problem('tree-cycle', 'warning', 'parentId', ids[first]));
+      cycles++;
     }
     while (len) state[path[--len]!] = 2;
   }
+  if (cycles) problems.push(problem('tree-cycle', 'warning', 'parentId', String(cycles)));
   // Depths, by walking up to a node whose depth is known (state reused: 3 = known).
   const depth = new Uint32Array(n);
   const kids = new Uint32Array(n);

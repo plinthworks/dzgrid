@@ -113,7 +113,7 @@ describe('transactions against the expansion and the focus', () => {
     kernel.dispatch({ type: 'rows.expandAll', expanded: true }, 'user');
     model.applyTransaction({ remove: ['a'] });
     expect(ids(model)).toEqual(['a1', 'a2', 'a21', 'b', 'b1']);
-    expect(model.problems.filter((p) => p.code === 'tree-orphan')).toHaveLength(2);
+    expect(model.problems.filter((p) => p.code === 'tree-orphan').map((p) => p.detail)).toEqual(['2']); // one problem, the count
     expect(kernel.expansion.has(k('a'))).toBe(false);
     expect(kernel.expansion.has(k('a2'))).toBe(true);
   });

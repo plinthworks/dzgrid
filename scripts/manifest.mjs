@@ -48,14 +48,14 @@ export function entryProblems(name, declared, sourceExports) {
 }
 
 /**
- * A manifest whose `@dzgrid/*` peers are a caret range on each sibling's
- * version: the repository writes 0.0.0 or a workspace marker, npm needs the
- * range a consumer's install can meet.
+ * A manifest whose `@dzgrid/*` peers are each sibling's exact version (owner 2026-12-01: the
+ * packages read each other's internal entries, outside check:api, so only the siblings released
+ * together are paired; a caret range let npm pair a newer core with an older wrapper).
  */
 export function pinPeers(manifest, versions) {
   const peers = manifest.peerDependencies;
   if (!peers) return manifest;
-  const pinned = Object.fromEntries(Object.entries(peers).map(([dep, range]) => [dep, dep in versions ? `^${versions[dep]}` : range]));
+  const pinned = Object.fromEntries(Object.entries(peers).map(([dep, range]) => [dep, dep in versions ? versions[dep] : range]));
   return { ...manifest, peerDependencies: pinned };
 }
 
@@ -65,7 +65,7 @@ export function peerProblems(name, manifest, versions) {
   for (const [dep, range] of Object.entries(manifest.peerDependencies ?? {})) {
     if (!dep.startsWith('@dzgrid/')) continue;
     if (!(dep in versions)) problems.push(`packages/${name} peer ${dep} is not a workspace package`);
-    else if (range !== `^${versions[dep]}`) problems.push(`packages/${name} peer ${dep} is ${range}, not ^${versions[dep]}`);
+    else if (range !== versions[dep]) problems.push(`packages/${name} peer ${dep} is ${range}, not ${versions[dep]}`);
   }
   return problems;
 }

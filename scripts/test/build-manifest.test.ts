@@ -73,11 +73,13 @@ describe('the dzgrid peers of a published manifest', () => {
   const versions = { '@dzgrid/core': '0.2.0', '@dzgrid/dom': '0.2.0' };
   it('are written as a caret range on the sibling’s version', () => {
     const m = pinPeers({ name: '@dzgrid/angular', peerDependencies: { '@angular/core': '^21.0.0', '@dzgrid/core': '0.0.0', '@dzgrid/dom': 'workspace' } }, versions);
-    expect(m.peerDependencies).toEqual({ '@angular/core': '^21.0.0', '@dzgrid/core': '^0.2.0', '@dzgrid/dom': '^0.2.0' });
+    expect(m.peerDependencies).toEqual({ '@angular/core': '^21.0.0', '@dzgrid/core': '0.2.0', '@dzgrid/dom': '0.2.0' }); // owner 2026-12-01: siblings exact, never a range
   });
   it('are refused when they do not accept the sibling’s version', () => {
-    expect(peerProblems('angular', { peerDependencies: { '@dzgrid/core': '0.0.0' } }, versions)).toEqual(['packages/angular peer @dzgrid/core is 0.0.0, not ^0.2.0']);
-    expect(peerProblems('angular', { peerDependencies: { '@dzgrid/core': '^0.2.0', '@angular/core': '^21.0.0' } }, versions)).toEqual([]);
+    expect(peerProblems('angular', { peerDependencies: { '@dzgrid/core': '0.0.0' } }, versions)).toEqual(['packages/angular peer @dzgrid/core is 0.0.0, not 0.2.0']);
+    expect(peerProblems('angular', { peerDependencies: { '@dzgrid/core': '0.2.0', '@angular/core': '^21.0.0' } }, versions)).toEqual([]);
+    // A caret range lets npm pair a newer core with this wrapper, which reads the core's internal entry (owner 2026-12-01).
+    expect(peerProblems('angular', { peerDependencies: { '@dzgrid/core': '^0.2.0' } }, versions)).toEqual(['packages/angular peer @dzgrid/core is ^0.2.0, not 0.2.0']);
   });
   it('name a dzgrid package that does not exist', () => {
     expect(peerProblems('dom', { peerDependencies: { '@dzgrid/nope': '^1.0.0' } }, versions)).toEqual(['packages/dom peer @dzgrid/nope is not a workspace package']);

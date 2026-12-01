@@ -30,6 +30,8 @@ npm install @dzgrid/angular            # with Angular 19 to 22
 npm install @dzgrid/element            # <dz-grid> as a Web Component, any page or framework
 ```
 
+The `@dzgrid/*` packages ask for each other at the exact same version (from 1.17.1): install and upgrade them together.
+
 ESM only, no runtime dependency (the Angular package: `tslib` only). Optional peers, only for the features that use them: `@tzslot/core` and
 `@tzslot/dom` (`>=2.4.0 <3`, date filters and date editors; needed at build time by `@dzgrid/dom/editors` and
 `@dzgrid/dom/filters`, date column or not — `@dzgrid/dom/editors-base` and `@dzgrid/dom/filters-base` name none), `gsap` (`^3.13.0`, the `@dzgrid/dom/motion-gsap`

@@ -159,7 +159,7 @@ describe('transactions on nested rows (parents from the walk’s index)', () => 
     const r = model.applyTransaction({ remove: ['a2'] });
     expect(r.kind).not.toBe('none');
     expect(tree(model).parentOf(k('a21'))).toBeNull();
-    expect(model.problems).toContainEqual({ code: 'tree-orphan', severity: 'warning', path: 'parentId', detail: 'a21' });
+    expect(model.problems).toContainEqual({ code: 'tree-orphan', severity: 'warning', path: 'parentId', detail: '1' });
     model.applyTransaction({ add: [{ id: 'a2', n: 1 }] });
     openAll(kernel);
     expect(tree(model).parentOf(k('a21'))).toBe(k('a2'));
