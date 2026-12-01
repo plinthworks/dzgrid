@@ -71,12 +71,12 @@ describe('1.17.1 as npm would receive it', () => {
   // After `npm run pack:local`: the tarballs carry no test source, sandbox, capture or measure result, and each
   // non-theme package declares no side effects.
   const packed = `${ROOT}packed`;
-  /** The packs' version: 1.17.1 (`npm run pack:release`), or a local one (`npm run pack:local`, app-feedback 15: `1.17.1-local.<stamp>`). */
+  /** The packs' version: 1.17.1 (`npm run pack:release`), or a local one (`npm run pack:local`, app-feedback 15: `1.17.2-local.<stamp>`). */
   const V = existsSync(packed) ? (readdirSync(packed).find((f) => f.startsWith('dzgrid-core-'))?.slice(12, -4) ?? '1.17.1') : '1.17.1';
   const local = V !== '1.17.1';
   it.skipIf(!existsSync(packed))('the packed tarballs: no test sources, sideEffects as declared, version 1.17.1, every exported file present', () => {
     const tgz = readdirSync(packed).filter((f) => f.endsWith('.tgz'));
-    expect(V).toMatch(/^(1\.17\.0|1\.17\.1-local\.\d{14})$/);
+    expect(V).toMatch(/^(1\.17\.1|1\.17\.2-local\.\d{14})$/);
     // `@dzgrid/element` (Phase 11 L7) is packed from the first pack made after it: an older pack has the four.
     const element = tgz.some((f) => f.startsWith('dzgrid-element-'));
     expect(tgz.sort()).toEqual(['angular', 'core', 'dom', ...(element ? ['element'] : []), 'theme'].map((n) => `dzgrid-${n}-${V}.tgz`));

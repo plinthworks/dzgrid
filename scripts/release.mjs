@@ -40,7 +40,7 @@ export function releaseProblems(manifests, tag) {
   for (const [name, m] of Object.entries(manifests)) {
     if (m.version !== version) problems.push(`${name} is ${m.version}, not ${version}`);
     for (const [dep, range] of Object.entries(m.peerDependencies ?? {})) {
-      if (dep.startsWith('@dzgrid/') && range !== `^${version}`) problems.push(`${name} asks ${dep} ${range}, not ^${version}`);
+      if (dep.startsWith('@dzgrid/') && range !== version) problems.push(`${name} asks ${dep} ${range}, not ${version}`);
     }
   }
   return problems;

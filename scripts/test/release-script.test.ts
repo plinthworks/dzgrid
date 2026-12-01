@@ -10,7 +10,7 @@ import { ORDER, laptopProblems, releaseProblems, toPublish } from '../release.mj
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 describe('release.mjs', () => {
-  const at = (v: string, peer = `^${v}`) => ({
+  const at = (v: string, peer = v) => ({
     '@dzgrid/core': { name: '@dzgrid/core', version: v },
     '@dzgrid/dom': { name: '@dzgrid/dom', version: v, peerDependencies: { '@dzgrid/core': peer } },
     '@dzgrid/theme': { name: '@dzgrid/theme', version: v },
@@ -22,7 +22,7 @@ describe('release.mjs', () => {
     expect(ORDER).toEqual(['core', 'dom', 'theme', 'angular', 'element']);
   });
 
-  it('accepts five manifests at the tag\'s version, peers on ^version', () => {
+  it('accepts five manifests at the tag\'s version, peers on exactly that version (owner 2026-12-01)', () => {
     expect(releaseProblems(at('1.0.0'), 'v1.0.0')).toEqual([]);
     expect(releaseProblems(at('1.0.0'), undefined)).toEqual([]);
   });
@@ -32,6 +32,8 @@ describe('release.mjs', () => {
     const mixed = { ...at('1.0.0'), '@dzgrid/theme': { name: '@dzgrid/theme', version: '0.3.0' } };
     expect(releaseProblems(mixed, 'v1.0.0')).toEqual(['@dzgrid/theme is 0.3.0, not 1.0.0']);
     expect(releaseProblems(at('1.0.0', '^0.3.0'), 'v1.0.0')).toHaveLength(5);
+    // A caret range on the right version is refused too: siblings are exact (owner 2026-12-01).
+    expect(releaseProblems(at('1.0.0', '^1.0.0'), 'v1.0.0')[0]).toBe('@dzgrid/dom asks @dzgrid/core ^1.0.0, not 1.0.0');
     expect(releaseProblems(at('1.0.1-local.20261028000000', '1.0.1-local.20261028000000'), undefined)[0]).toMatch(/prerelease/);
   });
 
