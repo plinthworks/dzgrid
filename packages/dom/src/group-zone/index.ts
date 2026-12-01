@@ -63,7 +63,9 @@ function setup(g: GridContext<unknown>, o: GroupZoneOptions): FeatureHandle {
   const missing = ZONE_KEYS.map(K).filter((key) => g.settings.messages.text[key] === undefined);
   if (missing.length) throw new TypeError(`groupZone: missing ${missing.join(', ')}`);
   const { el, doc, columns: m, scope } = g;
-  const root = el.root.getRootNode() as Document | ShadowRoot;
+  // Its shadow root, else the document (a host not yet attached: its style in the document's head).
+  const r0 = el.root.getRootNode();
+  const root = r0.nodeType === 11 ? (r0 as ShadowRoot) : doc;
   if (!root.querySelector('style[data-dzgrid-zone]') && g.settings.injectStyles !== false) {
     const st = doc.createElement('style');
     st.setAttribute('data-dzgrid-zone', '');
@@ -138,8 +140,9 @@ function setup(g: GridContext<unknown>, o: GroupZoneOptions): FeatureHandle {
     const next = [g.settings.messages.locale, g.msg(K('zone.label')), offer().length, ...by.map((id) => `${id}\u0000${name(id)}`)].join('\u0001');
     if (next === sig) return;
     sig = next;
-    const had = zone.contains(root.activeElement ?? null);
-    const was = had ? (root.activeElement as HTMLElement) : null;
+    // The root node read now: a host attached after the setup.
+    const a = (zone.getRootNode() as Document).activeElement;
+    const was = zone.contains(a) ? (a as HTMLElement) : null;
     const wasCol = was?.closest<HTMLElement>('.dzg-gchip')?.dataset['col'];
     const wasX = was?.classList.contains('dzg-chip-x');
     zone.setAttribute('aria-label', g.msg(K('zone.label')));
@@ -172,8 +175,8 @@ function setup(g: GridContext<unknown>, o: GroupZoneOptions): FeatureHandle {
     // The focus kept on its column's item; its column gone, the item at the same place; nothing left, the grid.
     const all = items();
     const same = wasCol ? all.findIndex((b) => b.closest<HTMLElement>('.dzg-gchip')?.dataset['col'] === wasCol && b.classList.contains('dzg-chip-x') === wasX) : -1;
-    rove(same >= 0 ? same : at, had);
-    if (had && !all.length) g.restoreFocus();
+    rove(same >= 0 ? same : at, !!was);
+    if (was && !all.length) g.restoreFocus();
   };
 
   // ---- keys (APG toolbar; group-drop-zone.md 9, 14) ----
@@ -244,8 +247,10 @@ function setup(g: GridContext<unknown>, o: GroupZoneOptions): FeatureHandle {
     // A gap after itself is its own place.
     place(id, to > from ? to - 1 : to);
   });
-  scope.on(zone, 'pointercancel', end);
-  scope.on(doc, 'keydown', (e: Event) => void (d?.on && (e as KeyboardEvent).key === 'Escape' && (e.preventDefault(), end())), { capture: true });
+  // Released or cancelled anywhere else (the band missed it): no drag left behind.
+  scope.on(doc, 'pointerup', end);
+  scope.on(doc, 'pointercancel', end);
+  scope.on(doc, 'keydown', (e: Event) => void (d?.on && (e as KeyboardEvent).key === 'Escape' && (e.preventDefault(), e.stopImmediatePropagation(), end())), { capture: true });
 
   // ---- a header dropped onto the band (group-drop-zone.md 15, through `columns()`); registered once both are there ----
   let unregister: (() => void) | null = null;

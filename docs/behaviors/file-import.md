@@ -22,6 +22,8 @@ receives the rows read and decides what to do with them (add them, replace the g
    a row being moved) are not taken. Several files: the first is read, a warning `import-file` detail `many`.
 4. **Which format**: a file starting with a ZIP signature is read as Excel, otherwise as CSV; a format not in `accept`
    (default both) or an old binary `.xls`: no rows, `import-file` detail `type`.
+   A file the browser cannot read (deleted or locked after it was picked), or the reading module failing to load:
+   no rows, `import-file` detail `read`, the failure said; the module is asked again for the next file.
 5. **CSV**: UTF-8 (a byte order mark dropped); a file that is not valid UTF-8 is read as Windows-1252 (old Excel
    exports). The separator is the one of `,` `;` TAB found most often in the first line outside quotes (`,` on a tie).
    Quoted cells hold separators, quotes doubled, line breaks; a lone quote inside a cell is literal (the clipboard's

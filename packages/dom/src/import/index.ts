@@ -81,7 +81,14 @@ export function fileImport(o: FileImportOptions): FileImportFeature {
       let chunk: Promise<typeof import('./read/index.js')> | undefined;
 
       const read = async (file: Blob & { readonly name?: string }, many = false): Promise<void> => {
-        const r = await (await (chunk ??= import('./read/index.js'))).readFile(new Uint8Array(await file.arrayBuffer()), accept, kernel.columns, g.ctx, (g.win ?? globalThis) as typeof globalThis);
+        let r: import('./read/index.js').Read;
+        try {
+          r = await (await (chunk ??= import('./read/index.js'))).readFile(new Uint8Array(await file.arrayBuffer()), accept, kernel.columns, g.ctx, (g.win ?? globalThis) as typeof globalThis);
+        } catch {
+          // A file the browser cannot read, or the chunk not loaded (asked again for the next file): no rows, said (file-import.md 4).
+          chunk = undefined;
+          r = { format: null, rows: [], problems: [{ code: 'import-file', severity: 'warning', path: 'file', detail: 'read' }] };
+        }
         if (many) r.problems.unshift({ code: 'import-file', severity: 'warning', path: 'file', detail: 'many' });
         if (g.scope.isDisposed) return;
         g.live.announce(r.rows.length ? g.msg('import.read', { rows: r.rows.length, problems: r.problems.length }) : g.msg('import.failed'));
@@ -103,8 +110,10 @@ export function fileImport(o: FileImportOptions): FileImportFeature {
       };
 
       if (o.drop !== false) {
-        const root = el.root.getRootNode() as Document | ShadowRoot;
-        if (g.settings.injectStyles !== false && !root.querySelector?.('style[data-dzgrid-import]')) {
+        // Its shadow root, else the document (a host not yet attached: its style in the document's head).
+        const r0 = el.root.getRootNode();
+        const root = r0.nodeType === 11 ? (r0 as ShadowRoot) : doc;
+        if (g.settings.injectStyles !== false && !root.querySelector('style[data-dzgrid-import]')) {
           const s = doc.createElement('style');
           s.setAttribute('data-dzgrid-import', '');
           if (g.settings.nonce) s.setAttribute('nonce', g.settings.nonce);
@@ -143,7 +152,10 @@ export function fileImport(o: FileImportOptions): FileImportFeature {
         bind(button) {
           const on = (): void => open();
           button.addEventListener('click', on);
-          return () => button.removeEventListener('click', on);
+          // Unbound with the grid too.
+          const off = (): void => button.removeEventListener('click', on);
+          const drop = g.scope.add(off);
+          return () => (off(), drop());
         },
         open,
         read: (f) => read(f),

@@ -12,15 +12,15 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const pkg = (name: string) => JSON.parse(readFileSync(`${ROOT}packages/${name}/package.json`, 'utf8'));
 const NAMES = ['core', 'dom', 'angular', 'theme', 'element'];
 
-describe('1.17.0, the five packages', () => {
-  it('share one version, 1.17.0', () => {
-    expect(NAMES.map((n) => pkg(n).version)).toEqual(['1.17.0', '1.17.0', '1.17.0', '1.17.0', '1.17.0']);
+describe('1.17.1, the five packages', () => {
+  it('share one version, 1.17.1', () => {
+    expect(NAMES.map((n) => pkg(n).version)).toEqual(['1.17.1', '1.17.1', '1.17.1', '1.17.1', '1.17.1']);
   });
 
-  it('name their @dzgrid peers at that version (build.mjs pins them to ^1.17.0)', () => {
+  it('name their @dzgrid peers at that version (build.mjs pins them to exactly 1.17.1, owner 2026-12-01)', () => {
     for (const n of NAMES) {
       for (const [dep, range] of Object.entries((pkg(n).peerDependencies ?? {}) as Record<string, string>)) {
-        if (dep.startsWith('@dzgrid/')) expect(range, `${n} → ${dep}`).toBe('1.17.0');
+        if (dep.startsWith('@dzgrid/')) expect(range, `${n} → ${dep}`).toBe('1.17.1');
       }
     }
   });
@@ -36,7 +36,7 @@ describe('1.17.0, the five packages', () => {
   });
 
   it('the Angular package states its own version', () => {
-    expect(readFileSync(`${ROOT}packages/angular/src/version.ts`, 'utf8')).toContain("DZGRID_ANGULAR_VERSION = '1.17.0'");
+    expect(readFileSync(`${ROOT}packages/angular/src/version.ts`, 'utf8')).toContain("DZGRID_ANGULAR_VERSION = '1.17.1'");
   });
 
   it('export the Phase 4 subpaths (tree, lazy children, master/detail and their texts)', () => {

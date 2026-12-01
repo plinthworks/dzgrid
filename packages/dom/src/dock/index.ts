@@ -236,9 +236,9 @@ function setup(g: GridContext<unknown>, o: DockOptions, apis: WeakMap<object, Do
   };
   const inside = (s: Side): boolean => A[s].el.contains((A[s].el.getRootNode() as Document).activeElement);
 
-  const add = (s: DockPanelSpec): void => {
-    // Same rule as the saved layout: an id every object already has is refused, never a key.
-    if (s.id in {}) return void refuse('dock.panels', s.id);
+  const add = (s: DockPanelSpec): boolean => {
+    // Same rule as the saved layout: an id every object already has is refused, never a key; a repeated one too (the first kept).
+    if (s.id in {} || reg.has(s.id)) return refuse('dock.panels', s.id);
     const tab = btn(A.end.tabs, 'dzg-dock-tab', '');
     tab.id = `${base}t${reg.size}`;
     const box = mk('div', null, 'dzg-dock-box');
@@ -247,11 +247,12 @@ function setup(g: GridContext<unknown>, o: DockOptions, apis: WeakMap<object, Do
     tab.addEventListener('click', () => void show(s.id, undefined, 'user'));
     reg.set(s.id, { s, tab, box, seen: false });
     place(pl, ar, s);
+    return true;
   };
   for (const p of o.panels ?? []) {
     const el = doc.createElement('div');
     const t = p.title;
-    add({ id: p.id, title: typeof t == 'function' ? t : () => t, el, ...(p.area && { area: p.area }) });
+    if (!add({ id: p.id, title: typeof t == 'function' ? t : () => t, el, ...(p.area && { area: p.area }) })) continue;
     try {
       const c = p.mount(el);
       if (c) cleanups.push(c);

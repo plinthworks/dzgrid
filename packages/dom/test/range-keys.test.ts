@@ -177,13 +177,19 @@ describe('range keys: Ctrl+A and Shift+Space (QB1, S11-Q2)', () => {
     expect(t.g.kernel.selection.mode).toBe('include');
   });
 
-  it('Ctrl+A by the physical key: AZERTY (q on KeyA) and the Arabic layout (ش on KeyA)', () => {
-    for (const key of ['q', 'ش']) {
+  // 1.17.1 audit (keys/intent.ts): a Latin layout by the letter typed (AZERTY's A is KeyQ, its KeyA types q:
+  // Ctrl+Q selected all before); a non-Latin layout by the physical key (ش on KeyA).
+  it('Ctrl+A by the letter on a Latin layout (AZERTY: a on KeyQ), by the physical key on the Arabic layout (ش on KeyA)', () => {
+    for (const [key, code] of [['a', 'KeyQ'], ['ش', 'KeyA']] as const) {
       const t = rmake({ rows: rowsOf(5) });
       t.focus('r1');
-      t.press(key, { ctrlKey: true, code: 'KeyA' });
+      t.press(key, { ctrlKey: true, code });
       expect(t.block(), key).toBe('r0/name:r4/q');
     }
+    const t = rmake({ rows: rowsOf(5) });
+    t.focus('r1');
+    t.press('q', { ctrlKey: true, code: 'KeyA' });
+    expect(t.block(), 'AZERTY Ctrl+Q').toBeNull();
   });
 
   it('Ctrl+A on a column header selects every cell too, the header keeps the focus', () => {

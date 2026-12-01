@@ -165,3 +165,65 @@ describe('a ZIP bomb (1.9.0 review)', () => {
     expect(r).toEqual({ format: 'xlsx', rows: [], problems: [{ code: 'import-file', severity: 'warning', path: 'file', detail: 'size' }] });
   });
 });
+
+describe('a file that cannot be read, a reading chunk that fails to load (audit 2026-12-01)', () => {
+  it('arrayBuffer() rejected: no rows, import-file detail read, the failure said, read() settles', async () => {
+    const t = make();
+    // A file deleted or locked after it was picked: the browser's NotReadableError.
+    const bad = { name: 'gone.csv', arrayBuffer: () => Promise.reject(new DOMException('gone', 'NotReadableError')) } as unknown as File;
+    await t.api.read(bad);
+    expect(t.got).toEqual([{ rows: [], problems: [{ code: 'import-file', severity: 'warning', path: 'file', detail: 'read' }], file: { name: 'gone.csv', format: null } }]);
+    expect(t.said()).toEqual(['This file cannot be read']);
+  });
+
+  it('dropped: the same failure, no unhandled rejection', async () => {
+    const t = make();
+    const un: unknown[] = [];
+    const on = (r: unknown) => void un.push(r);
+    process.on('unhandledRejection', on);
+    try {
+      const bad = { name: 'gone.csv', arrayBuffer: () => Promise.reject(new DOMException('gone', 'NotReadableError')) } as unknown as File;
+      const got = t.next();
+      t.ctx.el.root.dispatchEvent(drag('drop', [bad]));
+      expect((await got).problems).toEqual([{ code: 'import-file', severity: 'warning', path: 'file', detail: 'read' }]);
+      await new Promise((r) => setTimeout(r, 0));
+    } finally {
+      process.off('unhandledRejection', on);
+    }
+    expect(un).toEqual([]);
+  });
+
+  it('the chunk failing once: that file refused, the next file loads it again', async () => {
+    vi.doMock('../src/import/read/index.js', () => { throw new Error('offline'); });
+    const t = make();
+    try {
+      await t.api.read(file('Name\r\nAda\r\n', 'a.csv'));
+    } finally {
+      vi.doUnmock('../src/import/read/index.js');
+    }
+    await t.api.read(file('Name\r\nBob\r\n', 'b.csv'));
+    expect(t.got.map((x) => [x.rows, x.problems.map((p) => p.detail)])).toEqual([[[], ['read']], [[{ name: 'Bob' }], []]]);
+  });
+});
+
+describe('a host attached late, a button never unbound (audit 2026-12-01)', () => {
+  it('a grid made on a detached host: the drop zone\'s style in the document\'s head, not in the host', () => {
+    const host = document.createElement('div');
+    const g = createGrid<T>(host, { rows: [], getRowId: (r) => r.id, columns: COLUMNS, messages: { ...EN, text: { ...EN.text, ...EN_IMPORT.text } }, features: [fileImport({ onRows: () => {} })] }, { geometry: { read: () => ({ block: 300, inline: 600, scrollTop: 0, scrollInline: 0 }), writeScrollTop: () => {}, writeScrollInline: () => {} }, sync: true });
+    grids.push(g);
+    document.body.append(host);
+    expect([!!document.head.querySelector('style[data-dzgrid-import]'), !!host.querySelector('style[data-dzgrid-import]')]).toEqual([true, false]);
+  });
+
+  it('a bound button after the grid is destroyed: no file picker', () => {
+    const t = make();
+    const button = document.body.appendChild(document.createElement('button'));
+    t.api.bind(button);
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    button.click();
+    expect(click).toHaveBeenCalledTimes(1);
+    grids.splice(grids.indexOf(t.g), 1)[0]!.destroy();
+    button.click();
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+});

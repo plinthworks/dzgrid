@@ -90,7 +90,10 @@ keyboard, in French and in Arabic.
   announced (the user did not ask). A failed block that leaves the window is forgotten: shown again, it is asked again.
   Retry (the button, or Enter on any failed row) is the grid's refresh: the window's blocks asked again, failed ones
   included, `announce.loading` said. The failure of the first block of a query, or of a refresh, is the model's error
-  (`status: 'error'`, `fetchFailed`, the error overlay with Retry), as on server pages.
+  (`status: 'error'`, `fetchFailed`, the error overlay with Retry), as on server pages; the error lasts until that block
+  answers or a new refresh starts (another block answering does not end it). A stale block asked again when shown that
+  fails is a failed block (its old rows let go, Retry): it is not asked again by the next paint. An answer to a request
+  sent before a refresh (or an `add` / `remove`) is kept stale: asked again when shown, never taken as fresh.
 - **Duplicate ids** (the list changed under the view): a row whose id is already held in another block takes its new
   place; the block that held it before is dropped and, if shown, asked again once; a second time in the same epoch it
   fails instead (a server that keeps sending one id twice would otherwise be asked forever). Told once:

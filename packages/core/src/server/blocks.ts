@@ -44,10 +44,13 @@ export interface BlockStore<R> {
    * the most wanted first; `keep` held besides; `near` where the window is (requests running farthest from it give way).
    */
   take(order: readonly number[], keep: readonly number[], near: number): void;
-  /** A block's rows arrived: held, then the cache trimmed to `max` and the next asked. */
-  answered(n: number, rows: readonly R[]): void;
-  /** A block's request failed: rows kept if it had some (asked again), else the block fails; `hard`: its rows let go too. */
-  failed(n: number, hard?: boolean): void;
+  /** A block's rows arrived: held, then the cache trimmed to `max` and the next asked; `stale`: asked before a refresh (asked again when shown). */
+  answered(n: number, rows: readonly R[], stale?: boolean): void;
+  /**
+   * A block's request failed: a refresh's block keeps its rows (true is returned); any other fails, its rows let go (a
+   * stale block asked again when shown: never asked again until a refresh); `hard`: its rows let go in every case.
+   */
+  failed(n: number, hard?: boolean): boolean;
   /** Asks a block again now, its rows kept (a refresh): first in line. */
   again(n: number): void;
   /** Lets one block go (a request aborted, a total that shrank). */
@@ -157,7 +160,8 @@ export function createBlockStore<R>(o: BlockStoreOptions): BlockStore<R> {
       // A waiting block that left the window is never asked (one with rows keeps them, stale).
       for (const n of queue) {
         if (next.includes(n)) continue;
-        const b = blocks.get(n)!;
+        const b = blocks.get(n);
+        if (!b) continue;
         if (b.rows) b.state = 'held';
         else blocks.delete(n);
       }
@@ -167,23 +171,23 @@ export function createBlockStore<R>(o: BlockStoreOptions): BlockStore<R> {
         const out = [...running].filter((n) => !pins.has(n)).sort((a, b) => Math.abs(b - lo) - Math.abs(a - lo));
         for (const n of out) {
           if (queue.length <= o.concurrency - running.size) break;
-          const b = blocks.get(n)!;
+          const b = blocks.get(n);
           running.delete(n);
           o.cancel(n);
-          if (b.rows) b.state = 'held';
+          if (b?.rows) b.state = 'held';
           else blocks.delete(n);
         }
       }
       pump();
       trim();
     },
-    answered(n, rows) {
+    answered(n, rows, stale = false) {
       running.delete(n);
       const b = blocks.get(n);
       if (b) {
         b.state = 'held';
         b.rows = rows;
-        b.stale = false;
+        b.stale = stale;
         if (pins.has(n)) b.seen = tick;
       }
       trim();
@@ -191,13 +195,20 @@ export function createBlockStore<R>(o: BlockStoreOptions): BlockStore<R> {
     },
     failed(n, hard) {
       if (running.delete(n) && hard) o.cancel(n);
+      queue = queue.filter((x) => x !== n);
       const b = blocks.get(n);
-      if (b && hard && b.rows) {
+      // A stale block asked again when shown (or before a refresh) fails as a block without rows: asked again only by a
+      // refresh, never by the next paint (audit 2026-12-01 H1).
+      if (b && (hard || b.stale) && b.rows) {
         o.dropped(b as Block<unknown>);
         b.rows = null;
       }
-      if (b) b.state = b.rows ? 'held' : 'failed';
+      if (b) {
+        b.stale = false;
+        b.state = b.rows ? 'held' : 'failed';
+      }
       pump();
+      return !!b?.rows;
     },
     again(n) {
       let b = blocks.get(n);

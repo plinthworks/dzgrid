@@ -63,7 +63,8 @@ next day and finds them where they were.
 12. **The floating window is not there yet** (owner B: later). The area `float` is part of the model and the state's
     shape, but `dock({ open })`, `move()` and a restored state naming it are refused: the panel stays where it was (its
     default area for a first placement), one `invalid-setting` warning (`dock.open.<id>`, `dock.move`) or `state-field`
-    (`dock.panels.<id>.area`, detail `float`).
+    (`dock.panels.<id>.area`, detail `float`). Two panels with one id: the first kept, the second never made (its
+    `mount` not run), one `invalid-setting` warning (`dock.panels`, detail the id).
 13. **Right to left.** Areas, edge, strip and tabs are placed by logical sides only: `start` is the right; dragging the
     edge toward the rows widens the panel on either side; ← → move the edge the way they point.
 14. **Narrow screens (30 rem or less).** A side area open covers the rows (the whole width), its edge hidden; collapsed,

@@ -74,13 +74,7 @@
         "code": "tree-orphan",
         "severity": "warning",
         "path": "parentId",
-        "detail": "p1"
-      },
-      {
-        "code": "tree-orphan",
-        "severity": "warning",
-        "path": "parentId",
-        "detail": "p2"
+        "detail": "2"
       }
     ]
   }

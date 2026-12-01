@@ -26,7 +26,7 @@ the arrows; edits one of its cells as any other (F2, Enter, typing), saves, undo
    `getRowId`, kept in **its own key space** (`pinnedKey(side, id)`: `p:t:` / `p:b:` and the id, length first) so a
    pinned row never clashes with a body row of the same id, and keeps its key across a `set()`. A duplicate id inside
    one side: the later one dropped, error `duplicate-row-id` (as for body rows; path `pinnedRows.top[i]`); an unusable
-   id: dropped, error `invalid-row-id`.
+   id (a `getRowId` that throws, a row that is not an object): dropped, error `invalid-row-id`, never a throw.
 2. Drawn with the columns' cell parts, formats, classes (`cellClass`, `rowClass` with `pinned` in its context)
    and widths; hidden columns hidden; spans do not merge across the pinned / body edge.
 3. Never sorted, filtered, searched, paged, grouped or counted in the row counts said (`announce.rows`):

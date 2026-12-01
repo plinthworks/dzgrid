@@ -48,7 +48,8 @@ export function heldTransactions<T, R extends Held>(env: ModelEnv<T>, ms: number
     };
     t.update?.forEach((r, i) => put(r, `update[${i}]`));
     t.patch?.forEach((p, i) => {
-      const key = dataKey(p.id);
+      // A patch that is no record (null from a host without types): refused by place, as an id that is no id.
+      const key = p !== null && typeof p === 'object' ? dataKey(p.id) : null;
       if (!key) return void bad.push(problem('invalid-row-id', 'error', `patch[${i}]`));
       const node = find(key);
       if (node) put({ ...(node.data as T), ...p.set } as T, `patch[${i}]`);

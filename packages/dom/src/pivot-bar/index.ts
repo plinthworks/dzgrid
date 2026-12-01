@@ -74,8 +74,10 @@ interface Part {
 
 function setup(g: GridContext<unknown>, o: PivotBarOptions): FeatureHandle {
   needTexts(g, [...PIVOT_BAR_KEYS, 'zone.empty', 'zone.remove', 'zone.grouped', 'zone.removed', 'zone.placed', 'zone.add', 'pivot.empty', 'pivot.remove', 'pivot.grouped', 'pivot.removed', 'pivot.placed', 'pivot.add', 'pivot.fnSaid', 'pivot.valueChip', 'menu.total', ...FNS.map((f) => `fn.${f}`)], 'pivot-bar');
-  const { el, doc, columns: m, scope } = g;
-  const root = el.root.getRootNode() as Document | ShadowRoot;
+  const { el, doc, columns: m } = g;
+  // Its shadow root, else the document (a host not yet attached: its style in the document's head).
+  const r0 = el.root.getRootNode();
+  const root = r0.nodeType === 11 ? (r0 as ShadowRoot) : doc;
   for (const [k, css] of [['zone', ZONE_CSS], ['pbar', PIVOT_BAR_CSS]] as const) {
     if (g.settings.injectStyles === false || root.querySelector(`style[data-dzgrid-${k}]`)) continue;
     const st = doc.createElement('style');
@@ -129,6 +131,12 @@ function setup(g: GridContext<unknown>, o: PivotBarOptions): FeatureHandle {
   /** One drawing of the three parts: the bar's, or the columns panel's (pivot.md 36). */
   const bar = (host: HTMLElement, panel?: boolean) => {
     const zone = host.appendChild(doc.createElement('div'));
+    // Its listeners, removed with it (a dialog builds a bar at each opening: none kept in the grid's scope).
+    const offs: (() => void)[] = [];
+    const on = <E extends Event>(t: EventTarget, type: string, fn: (e: E) => void, opts?: AddEventListenerOptions): void => {
+      t.addEventListener(type, fn as EventListener, opts);
+      offs.push(() => t.removeEventListener(type, fn as EventListener, opts));
+    };
     zone.className = 'dzg-pzone';
     zone.id = `dzg-pb${++uid}`;
     let sw: HTMLButtonElement | null = null;
@@ -180,7 +188,9 @@ function setup(g: GridContext<unknown>, o: PivotBarOptions): FeatureHandle {
         const next = [g.settings.messages.locale, offer(p).length, ...by.map((id) => `${id}\u0000${label(p, id)}\u0000${desc.includes(id)}`)].join('\u0001');
         if (next === sigs[i]) return;
         sigs[i] = next;
-        const was = z.contains(root.activeElement) ? (root.activeElement as HTMLElement) : null;
+        // The root node read now: a host attached after the setup.
+        const a = (z.getRootNode() as Document).activeElement;
+        const was = z.contains(a) ? (a as HTMLElement) : null;
         const wasCol = was?.closest<HTMLElement>('.dzg-gchip')?.dataset['col'];
         const wasCls = was?.className;
         z.replaceChildren();
@@ -263,7 +273,7 @@ function setup(g: GridContext<unknown>, o: PivotBarOptions): FeatureHandle {
       const again = (): void => (id ? focusChip(i, id) : els[i]!.querySelector<HTMLElement>('.dzg-zadd')?.focus());
       L.open({ owner: zone, id: id || '+', anchor, label: T(title, { column: name(id) }), ctx: () => ({}), part: () => ({}), entries: () => entries().map((e) => ({ ...e, action: () => (L.hand(), e.action(), again()) })), back: () => void (back = true), onClose: () => back && ((back = false), again()) });
     };
-    scope.on(zone, 'click', (e: MouseEvent) => {
+    on(zone, 'click', (e: MouseEvent) => {
       const t = (e.target as Element).closest<HTMLElement>('.dzg-chip, .dzg-chip-o, .dzg-chip-x');
       if (!t) return;
       const i = partOf(t);
@@ -288,7 +298,7 @@ function setup(g: GridContext<unknown>, o: PivotBarOptions): FeatureHandle {
         })));
     });
     // ---- keys (APG toolbar; group-drop-zone.md 9, 14; pivot.md 37) ----
-    scope.on(zone, 'keydown', (e: KeyboardEvent) => {
+    on(zone, 'keydown', (e: KeyboardEvent) => {
       const t = (e.target as Element).closest<HTMLElement>('.dzg-chip, .dzg-chip-o, .dzg-chip-x');
       if (!t) return;
       const i = partOf(t);
@@ -308,7 +318,7 @@ function setup(g: GridContext<unknown>, o: PivotBarOptions): FeatureHandle {
       e.preventDefault();
       e.stopPropagation();
     });
-    scope.on(zone, 'focusin', (e: FocusEvent) => {
+    on(zone, 'focusin', (e: FocusEvent) => {
       const t = e.target as HTMLElement;
       const i = partOf(t);
       if (i >= 0) rove(i, items(els[i]!).indexOf(t));
@@ -323,18 +333,18 @@ function setup(g: GridContext<unknown>, o: PivotBarOptions): FeatureHandle {
       d = null;
       unmark();
     };
-    scope.on(zone, 'pointerdown', (e: PointerEvent) => {
+    on(zone, 'pointerdown', (e: PointerEvent) => {
       const c = (e.target as Element).closest<HTMLElement>('.dzg-gchip');
       if (!c || e.button !== 0 || e.pointerType === 'touch' || (e.target as Element).closest('.dzg-chip-x, .dzg-chip-o')) return;
       d = { id: c.dataset['col']!, i: partOf(c), p0: e, z: c.closest<HTMLElement>('.dzg-ppart')! };
     });
-    scope.on(zone, 'pointermove', (e: PointerEvent) => {
+    on(zone, 'pointermove', (e: PointerEvent) => {
       if (!d || e.pointerId !== d.p0.pointerId) return;
       if (!d.on && travel(e, d.p0) < 4) return;
       if (!d.on) d.z.setPointerCapture?.(e.pointerId);
       d.on = true;
       unmark();
-      const over = atPoint(doc, e)?.closest<HTMLElement>('.dzg-ppart');
+      const over = atPoint(zone.getRootNode() as Document, e)?.closest<HTMLElement>('.dzg-ppart');
       d.over = over ? els.indexOf(over) : -1;
       d.to = undefined;
       if (d.over >= 0 && d.over !== d.i) return void els[d.over]!.setAttribute('data-dzg-drop', 'over');
@@ -343,7 +353,7 @@ function setup(g: GridContext<unknown>, o: PivotBarOptions): FeatureHandle {
       d.to = to ?? undefined;
       if (to !== null) (to < chips.length ? chips[to] : chips[chips.length - 1])?.setAttribute('data-dzg-gap', to < chips.length ? 'before' : 'after');
     });
-    scope.on(zone, 'pointerup', (e: PointerEvent) => {
+    on(zone, 'pointerup', (e: PointerEvent) => {
       if (!d || e.pointerId !== d.p0.pointerId) return;
       const { id, i, on, to, over } = d;
       end();
@@ -353,8 +363,10 @@ function setup(g: GridContext<unknown>, o: PivotBarOptions): FeatureHandle {
       const from = parts[i]!.by().indexOf(id);
       place(i, id, to > from ? to - 1 : to);
     });
-    scope.on(zone, 'pointercancel', end);
-    scope.on(doc, 'keydown', (e: Event) => void (d?.on && (e as KeyboardEvent).key === 'Escape' && (e.preventDefault(), end())), { capture: true });
+    // Released or cancelled anywhere else (the band missed it): no drag left behind.
+    on(doc, 'pointerup', end);
+    on(doc, 'pointercancel', end);
+    on(doc, 'keydown', (e: KeyboardEvent) => void (d?.on && e.key === 'Escape' && (e.preventDefault(), e.stopImmediatePropagation(), end())), { capture: true });
 
     // ---- a header dropped on a part (with `columns()`) ----
     let drops: (() => void)[] | null = null;
@@ -362,7 +374,7 @@ function setup(g: GridContext<unknown>, o: PivotBarOptions): FeatureHandle {
       const cols = drops ? null : o.use.columns?.api(g);
       if (cols) drops = parts.map((p, i) => cols.dropTargets.add(els[i]!, { accept: (id) => p.fits(id) && !p.by().includes(id), drop: (id) => (add(p, id), draw()), label: T(p.t[0]) }));
     };
-    return { zone, sw, draw, register, end: (): void => (end(), drops?.forEach((f) => f()), zone.remove(), sw?.remove()) };
+    return { zone, sw, draw, register, end: (): void => (end(), offs.forEach((f) => f()), drops?.forEach((f) => f()), zone.remove(), sw?.remove()) };
   };
 
   const main = bar(doc.createElement('div'));

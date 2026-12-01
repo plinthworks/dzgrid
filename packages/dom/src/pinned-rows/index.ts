@@ -105,7 +105,14 @@ export function pinnedRows<T = unknown>(o: PinnedRowsOptions<T> = {}): PinnedRow
       const of = (k: RowKey): Band<T> | undefined => (k[0] === 'p' ? (k[2] === 't' ? T : B) : undefined);
       /** A side's rows keyed (pinned-rows.md 1, 4): a duplicate or an unusable id refused, more than five told. */
       const fill = (b: Band<T>, data: readonly T[]): Problem[] => {
-        const ids = data.map((x) => g.settings.getRowId(x));
+        // A row that is not an object, or a `getRowId` that throws, is an unusable id (refused below), never a throw.
+        const ids = data.map((x) => {
+          try {
+            return x !== null && typeof x === 'object' ? g.settings.getRowId(x) : undefined;
+          } catch {
+            return undefined;
+          }
+        });
         const path = `pinnedRows.${b.s}`;
         const { keys, problems } = assignKeys(ids, path, (id) => pinnedKey(b.s, id));
         b.d = data;

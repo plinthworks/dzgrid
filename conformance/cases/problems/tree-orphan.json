@@ -22,7 +22,7 @@
         "code": "tree-orphan",
         "severity": "warning",
         "path": "parentId",
-        "detail": "b"
+        "detail": "1"
       }
     ]
   }

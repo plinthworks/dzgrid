@@ -5,6 +5,38 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.17.1] - 2026-12-01
+
+A patch: the second pass of the code audit (owner 2026-12-01, « corrige les 4 »). Nothing added to the API, every
+default unchanged, except the three changes marked **Changed**.
+
+### Changed
+- **The `@dzgrid/*` packages ask for each other at the exact same version**, no longer a `^` range: they read each
+  other's internal entries, so only the siblings released together are paired. Install and upgrade them together.
+- **`tree-orphan` and `tree-cycle` are one problem each, the detail how many rows** (it was one problem per row,
+  naming its id): a problem never names a row. Told again only when the number changes.
+- **Ctrl+A follows the letter typed on a Latin layout**: on AZERTY Ctrl+A selects every cell, Ctrl+Q no longer does;
+  on a non-Latin layout (Arabic) the physical key still counts. Ctrl/Cmd+F inside a popup or a field other than the
+  find bar's own (a floating filter, the columns chooser) is left to the browser.
+
+### Fixed
+- **Server rows** (`infiniteRows`, `serverSideRows`): a block asked again after a refresh that fails becomes a
+  failed block with Retry, instead of being asked again at every paint; an answer to a request sent before a refresh
+  or a transaction is kept stale and asked again (a row could go missing); a duplicate row id no longer breaks every
+  later request; a `total` beyond what a level can hold is cut and told (`invalid-page-response`), not a throw; the
+  error lasts until the block that failed answers; a `patch` entry that is not an object is `invalid-row-id`.
+- **Never a throw**: a `getRowId` that throws on a pinned row (`invalid-row-id`), also from the cell menu's Pin; a
+  file whose bytes cannot be read at import (« This file cannot be read », `import-file`), the reading chunk asked
+  again for the next file.
+- **The pivot bar's columns chooser** no longer keeps its listeners after each opening; a chip drag whose release was
+  missed ends; Escape during a chip drag stays in the band.
+- **A grid in a shadow root or attached later**: the keyboard resize mode, the chip drop in the pivot bar, the focus
+  after a chip is removed, and the styles of the group zone, pivot bar, import and responsive features.
+- **Dock**: two panels with the same id: the second refused (`invalid-setting`), no empty tab.
+- **Find**: a text that folds to nothing (a lone accent) finds nothing.
+- **Filters panel**: `open(column)` on a column its search hides empties the search.
+- **CI**: every workflow action pinned to a commit, npm exact in the release job.
+
 ## [1.17.0] - 2026-11-26
 
 The advanced filter, the PDF export and a full-width row's named part. A minor: additions, nothing removed; every

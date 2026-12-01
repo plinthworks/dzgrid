@@ -346,7 +346,8 @@ function body(g: GridContext<unknown>, fx: () => PanelBridge | undefined): Body 
       if (column === undefined) return search.focus(), true;
       const it = items.get(column);
       if (!it || (!it.m && !unfold(it))) return false;
-      it.li.hidden = false;
+      // Hidden by the column search: the search emptied, so the next paint keeps it (and the focus in it).
+      if (it.li.hidden) (search.value = ''), (q = ''), paint();
       if (!it.m!.focus()) it.btn.focus();
       return true;
     },

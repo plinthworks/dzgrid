@@ -149,6 +149,10 @@ function createInfinite<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Infin
   let reask = false;
   /** An edit touched a column the server sorts, filters or searches by (K.14): the gate's count then; -1 none. */
   let staleAt = -1;
+  /** The gate's count at the last refresh: an answer to a request begun before it is kept stale (asked again when shown). */
+  let refreshedAt = 0;
+  /** The block whose failure is the model's error: only its answer (or a new refresh) ends the error. */
+  let errorAt = -1;
   /** No block of this epoch answered yet: the first answer is told as a new query's. */
   let opening = true;
 
@@ -320,6 +324,7 @@ function createInfinite<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Infin
   function fail(n: number, error: unknown, key: string): void {
     if (refreshing.has(n) || count() === 0) {
       refreshing = new Set();
+      errorAt = n;
       setStatus({ phase: 'error', failure: error, key, page: n });
       failure = { error, key, page: n };
       // Rows kept (a refresh) stay as they were; a block without rows fails its places.
@@ -327,8 +332,8 @@ function createInfinite<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Infin
       if (count()) dirty = true;
     } else {
       failedBlocks++;
-      store.failed(n);
-      touch('rows');
+      // Rows kept (a refresh's block): nothing shown changed.
+      if (!store.failed(n)) touch('rows');
     }
   }
 
@@ -383,9 +388,9 @@ function createInfinite<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Infin
     }
     // An end before blocks held: they go.
     if (known !== null) for (const b of [...store.blocks.keys()]) if (b * size >= known && b !== n) store.drop(b);
-    store.answered(n, nodes);
-    // An error before (the first block, a refresh) is over once rows arrive and nothing else is awaited (review 2).
-    if ((refreshing.delete(n) || status.phase === 'error') && !refreshing.size) setStatus(IDLE);
+    store.answered(n, nodes, seq <= refreshedAt);
+    // An error before (the first block, a refresh) is over once its block answers and nothing else is awaited (review 2, audit L2).
+    if ((refreshing.delete(n) || (status.phase === 'error' && n === errorAt)) && !refreshing.size) setStatus(IDLE);
     touch(first ? 'query' : 'rows');
   }
 
@@ -434,6 +439,7 @@ function createInfinite<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Infin
   /** A refresh (D10 A): the window asked again, its rows kept; every other block stale. */
   const refresh = (): void => {
     reask = true;
+    refreshedAt = gate.diagnostics.begun;
     if (!count()) {
       refreshing = new Set([0]);
       setStatus(LOADING);
@@ -493,12 +499,12 @@ function createInfinite<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Infin
     setPage() {},
     get diagnostics() { return { fetches, valueFetches, gate: gate.diagnostics, blocks: { ...store.diagnostics, failed: failedBlocks } }; },
     want(first, last, keep = []) {
-      if (destroyed) return;
-      const lo = Math.floor(first / size);
-      const hi = Math.floor(last / size);
+      if (destroyed || !Number.isFinite(first) || !Number.isFinite(last)) return;
+      const lo = Math.floor(Math.max(0, first) / size);
+      const hi = Math.floor(Math.max(0, last) / size);
       const jump = lastLo >= 0 && Math.abs(lo - lastLo) > 1;
       lastLo = lo;
-      win = { lo, hi, keep: keep.map((i) => Math.floor(i / size)) };
+      win = { lo, hi, keep: keep.filter((i) => Number.isFinite(i) && i >= 0).map((i) => Math.floor(i / size)) };
       rest?.();
       rest = null;
       // Moving faster than a block at a time (a thumb drag, Page Down held): asked once the window rests.

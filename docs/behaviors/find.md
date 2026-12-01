@@ -12,13 +12,14 @@ Enter, Shift+Enter or the ↑ ↓ buttons, and closes with Escape.
 1. **Opt-in.** The bar exists only when the application adds the feature (`find()` from `@dzgrid/dom/find`). Without it,
    Ctrl+F is the browser's own, everywhere.
 2. **Only inside the grid.** Ctrl/Cmd+F opens the grid's bar only while the focus is in the grid (a cell, a header, the
-   bar itself); anywhere else on the page, the browser's find. Pressed again in the bar: its text is selected. An editor
+   bar itself); anywhere else on the page, and in a field or a popup of the grid (a filter's value, the columns
+   chooser's search), the browser's find. Pressed again in the bar: its text is selected. An editor
    open in a cell keeps the key (the browser's).
 3. **The bar** sits above the column headers, inside the grid's box, outside `role="grid"`: a search field labelled
    « Rechercher dans la grille », the count, ↑ (previous) and ↓ (next) buttons, × (close). Opening it puts the focus in
    the field; the last text is kept and selected.
 4. **What is searched**: the text each cell shows, in the visible columns (hidden ones never), case and accents
-   ignored (« ete » finds « Été », Arabic short vowels ignored, as the quick search folds). Spaces count as typed (the
+   ignored (« ete » finds « Été », Arabic short vowels ignored, as the quick search folds; a text that folds to nothing, such as a lone short vowel, finds nothing). Spaces count as typed (the
    text is trimmed at its ends only). A cell drawn by a part is searched by its column's text. Details, group fillers
    and pinned rows are not searched.
 5. **Rows are never hidden.** Unlike the quick search (which filters), find only marks. The filters and the quick

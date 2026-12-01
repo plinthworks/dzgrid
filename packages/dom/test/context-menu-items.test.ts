@@ -212,3 +212,15 @@ it('a column with `menu: false` keeps the cell menu (that flag is the column men
   open(t);
   expect(t.ids()).toEqual(['copy', 'copy.headers']);
 });
+
+describe('pinned rows: a band row whose getRowId throws (audit 2026-12-01)', () => {
+  it('the cell menu opens, « Pin » items offered, nothing thrown', () => {
+    const t = cmake({
+      with: ['pinned'], bottom: [{ id: 'tot', name: 'Total', n: 1, s: 'x', q: 0 } as R],
+      settings: { getRowId: (r: R) => { if (r.id === 'tot') throw new Error('no id'); return r.id; } },
+      menu: ({ range, pinned }) => ({ use: { range, pinned: pinned! } }),
+    });
+    open(t, 'r4', 's');
+    expect([t.ids(), t.off('pin.top'), t.off('pin.bottom')]).toEqual([['copy', 'copy.headers', 'pin.top', 'pin.bottom'], false, false]);
+  });
+});

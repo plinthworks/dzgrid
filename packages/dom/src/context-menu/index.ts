@@ -209,7 +209,13 @@ export function contextMenu<T = unknown>(o: ContextMenuOptions<T> = {}): Context
         let cut = false;
         for (let i = x.top; i <= x.bottom; i++) for (let j = x.start; j <= x.end; j++) cut ||= can(i, j);
         const paste = can(x.top, x.start);
-        const id = (side: 'top' | 'bottom', x: T) => pinnedKey(side, g.settings.getRowId(x as never));
+        const id = (side: 'top' | 'bottom', x: T) => {
+          try {
+            return pinnedKey(side, g.settings.getRowId(x as never));
+          } catch {
+            return null;
+          }
+        };
         const pin = (side: 'top' | 'bottom', rows: readonly T[]) => () => {
           p!.set({ [side]: rows });
           o.onPin?.(p!.get());

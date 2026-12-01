@@ -41,14 +41,14 @@ const SIZE_CEILINGS = {
   '@dzgrid/core/csv': 2110, // 1.9.0 lot B (+2 % rule, measured 2 107: a file's columns with the collapsed ones); before: 2085, Phase 11 L4a (+2 % rule, measured 2 084: gzip over the base's pinned-release line); before: 2080, Phase 8 step 4 (+2 % rule, plan ≤ 2 080): a block list's CSV of `displayed` walks the rows held (measured 2 072); before: 2040; Phase 7 close (+2 % rule): grouped files, measured 2 038; Q7: « core/csv up to 2 000 »
   '@dzgrid/core/xlsx': 7700, // audit 2026-11-29 fixes (+2 % rule, measured 7654): 7650 → 7700; owner 2026-11-21 (« A pour Excel », beyond +2 %): 1.16.0 master / detail in Excel, the details' seam in the writer, measured 7 616; before 7 350: owner « AA » 2026-11-19 (1.14.0 title / subtitle / footer rows, measured 7 328); before 7 150: Phase 7 close (+2 % rule): grouped files, measured 7 130; owner A (2026-11-03, decisions.md « Excel export »): 5 000 asked, measured 6 898, every feature kept; lazy, the first Excel export only
   '@dzgrid/dom/export: xlsx (lazy)': 1130, // audit 2026-11-29 fixes (+2 % rule, measured 1128): 1122 → 1130; 1.14.0 (+2 % rule, measured 1 120: the title, subtitle and footer functions asked); before 1 100: owner (2026-11-03, Excel export): the Excel DOM chunk
-  '@dzgrid/core/tree': 3500,
+  '@dzgrid/core/tree': 3510, // 1.17.1 audit fixes (+2 % rule, measured 3502): 3500 → 3510;
   '@dzgrid/core/tree-lazy': 1530, // 1.17.0 review (+2 % rule, measured 1 502 over the core: the same 3 254 B min, the core under it grew with the advanced filter's shortcuts): 1 500 → 1 530
   '@dzgrid/core/server-side': 12160, // Phase 8 close (owner Q-B, new entry at its measure + 10 %): measured 11 056 with transactions and edits (server/tx.ts); before: Phase 8 step 6 (owner Q-B: a new entry at its measure + 10 %): measured 10 241 (plan §4 estimated 3 800–5 000 with the block store: the wire form, the gate, the value lists and the block store come with it)
   '@dzgrid/core/infinite': 8990, // Phase 8 close (owner Q-B, new entry at its measure + 10 %): measured 8 173 (the shared server/tx.ts); before 8 580: Phase 8 steps 3–4 (owner Q-B 2026-11-05: a new entry at its measure + 10 %): measured 7 867 (plan §4 estimated 2 600–3 400: the wire form, the gate and the value lists come with it; 4 273 over @dzgrid/core/server)
   '@dzgrid/core/grouping': 4950, // Phase 7 close (a new entry at its measure + 10 %: 4 468, checkRowGroups); steps 3–4 (owner Q-B 2026-11-04: a new entry at its measure + 10 %): measured 4 285; ARCH §5.2 5 000
   // Phase 7 steps 5–6 (owner Q-B: a new entry at its measure + 10 %): the grouping painter, the band, their texts and CSS.
   '@dzgrid/dom/grouping': 5100, // Phase 7 close (measure + 10 %): 4 612; step 5: 4 434
-  '@dzgrid/dom/group-zone': 2890, // Phase 10 DOM batch (+2 % rule, measured 2 883): the texts option and the « + » list; before 2 834, measured 2 576
+  '@dzgrid/dom/group-zone': 2930, // 1.17.1 audit fixes (+2 % rule, measured 2921): 2890 → 2930; Phase 10 DOM batch (+2 % rule, measured 2 883): the texts option and the « + » list; before 2 834, measured 2 576
   '@dzgrid/dom/locales/en-group': 350,
   '@dzgrid/dom/locales/fr-group': 404,
   '@dzgrid/dom/locales/ar-group': 558,
@@ -139,7 +139,7 @@ const SIZE_CEILINGS = {
   '@dzgrid/dom/locales/fr-context-menu': 420, // Phase 9 « Effacer tous les filtres »: 400 → 420 (measured 413, +3.3 %: TO CONFIRM by the owner)
   '@dzgrid/dom/locales/ar-context-menu': 510, // Phase 9 « Clear all filters » (2 % rule, measured 508)
   // Phase 9 find in the grid (find.md): the bar over the DOM base, its -find texts, find.css; new lines at their measure + 10 %.
-  '@dzgrid/dom/find': 2700, // audit 2026-11-29 fixes (+2 % rule, measured 2698): 2690 → 2700; 1.14.0 (+2 % rule, measured 2 685: a cell shown as a share searched as shown); before 2 660: Phase 10 DOM batch (+2 % rule, measured 2 653): a pivot's rows searched; before 2 650
+  '@dzgrid/dom/find': 2740, // 1.17.1 audit fixes (+2 % rule, measured 2737): 2700 → 2740; audit 2026-11-29 fixes (+2 % rule, measured 2698): 2690 → 2700; 1.14.0 (+2 % rule, measured 2 685: a cell shown as a share searched as shown); before 2 660: Phase 10 DOM batch (+2 % rule, measured 2 653): a pivot's rows searched; before 2 650
   '@dzgrid/dom/locales/en-find': 250,
   '@dzgrid/dom/locales/fr-find': 250,
   '@dzgrid/dom/locales/ar-find': 300,

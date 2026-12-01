@@ -137,8 +137,8 @@ const DONE: SearchWarmup = { step: () => true, progress: 1, cancel() {} };
 const OPS: Operations = { filter: 'server', quick: 'server', sort: 'server', page: 'off' };
 const NAMES = ['sum', 'avg', 'min', 'max', 'count', 'first', 'last'];
 const FOOTERS = ['none', 'group', 'grand', 'both'];
-/** Block ids: a level's number times this, plus the block's number in the level. */
-const B = 2 ** 21;
+/** Block ids: a level's number times this, plus the block's number in the level (2^27 levels, a level of at most 2^26 blocks: exact). */
+const B = 2 ** 26;
 const bound = new WeakMap<object, { readonly data: DataSource<any>; readonly params: Readonly<Record<string, Json>> }>();
 
 /** A level: the first one (its groups, or the rows when not grouped), or an open group's (its groups, or its rows at the last level). */
@@ -370,6 +370,10 @@ function createServerSide<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Ser
   let tx: TransactionResult | undefined;
   /** An edit touched what the server orders, groups or totals by: the gate's count then (-1: none). */
   let staleAt = -1;
+  /** The gate's count at the last refresh: an answer to a request begun before it is kept stale (asked again when shown). */
+  let refreshedAt = 0;
+  /** The block whose failure is the model's error: only its answer (or a new refresh) ends the error. */
+  let errorAt = -1;
   const mark = (k: Kind): void => {
     if (kind === null || RANK[k] > RANK[kind]) kind = k;
   };
@@ -628,14 +632,16 @@ function createServerSide<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Ser
 
   /** The first level's first block, or a refresh's, failing is the model's error; an open group's first block, its loading row's; later blocks, their rows'. */
   function fail(lv: Level, id: number, error: unknown, key: string): void {
-    if (refreshing.has(id) || (lv === root && !lv.answered)) {
+    const whole = refreshing.has(id) || (lv === root && !lv.answered);
+    if (whole) {
       refreshing = new Set();
+      errorAt = id;
       setStatus({ phase: 'error', failure: error, key, page: id % B });
       failure = { error, key, page: id % B };
     } else failedBlocks++;
     if (!lv.answered) lv.failed = true;
-    store.failed(id);
-    touch('rows');
+    // Rows kept (a refresh's block): nothing shown changed.
+    if (!store.failed(id) || whole) touch('rows');
   }
 
   function answer(lv: Level, id: number, r: unknown, asked: string, seq: number): void {
@@ -723,14 +729,19 @@ function createServerSide<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Ser
     lv.answered = true;
     lv.failed = false;
     if (len < size || a.hasNext === false) lv.known = offset + len;
-    else if (a.total !== null) lv.known = Math.max(a.total, offset + len);
+    else if (a.total !== null) {
+      // A level holds at most B blocks: a longer total is cut (a sentinel or a wrong total), told by place.
+      if (a.total > B * size) told.push(problem('invalid-page-response', 'warning', 'response.total'));
+      lv.known = Math.min(Math.max(a.total, offset + len), B * size);
+    }
     else if (lv.known === null) {
       if (offset + len > lv.reach) lv.reach = offset + len;
       if (n >= lv.far) (lv.far = n), (lv.more = a.hasNext ?? true);
     }
     if (lv.known !== null) for (const b of [...store.blocks.keys()]) if (Math.floor(b / B) === lv.sid && (b % B) * size >= lv.known && b !== id) store.drop(b);
-    store.answered(id, nodes);
-    if ((refreshing.delete(id) || status.phase === 'error') && !refreshing.size) setStatus(IDLE);
+    store.answered(id, nodes, seq <= refreshedAt);
+    // An error before (the first block, a refresh) is over once its block answers and nothing else is awaited (audit L2).
+    if ((refreshing.delete(id) || (status.phase === 'error' && id === errorAt)) && !refreshing.size) setStatus(IDLE);
     touch(first ? 'query' : 'rows');
   }
 
@@ -806,6 +817,7 @@ function createServerSide<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Ser
   };
   const refresh = (): void => {
     reask = true;
+    refreshedAt = gate.diagnostics.begun;
     if (!view.count) {
       refreshing = new Set([idOf(root, 0)]);
       setStatus(LOADING);
@@ -876,7 +888,7 @@ function createServerSide<T>(binding: SourceBinding<T>, env: ModelEnv<T>, o: Ser
     setPage() {},
     get diagnostics() { return { fetches, valueFetches, gate: gate.diagnostics, blocks: { ...store.diagnostics, failed: failedBlocks }, levels: levelsMade, flattens }; },
     want(first, last, keep = []) {
-      if (destroyed) return;
+      if (destroyed || !Number.isFinite(first) || !Number.isFinite(last)) return;
       const jump = lastFirst >= 0 && Math.abs(Math.floor(first / size) - Math.floor(lastFirst / size)) > 1;
       lastFirst = first;
       win = { first, last, keep };

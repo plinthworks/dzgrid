@@ -23,7 +23,7 @@
         "code": "tree-cycle",
         "severity": "warning",
         "path": "parentId",
-        "detail": "a"
+        "detail": "1"
       }
     ]
   }

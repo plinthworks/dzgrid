@@ -65,7 +65,8 @@ function raw(e: KeyLike, ctx: IntentContext): Intent | null {
   // Enter sorts a header and enters a cell's widget; Shift+Enter on a cell means nothing yet.
   if (e.key === 'Enter') return cmd ? null : ctx.owner === 'cell' ? (e.shiftKey ? null : { kind: 'enter' }) : { kind: 'sort', multi: e.shiftKey };
   if (e.shiftKey) return null;   // ranges come in Phase 4
-  if (cmd && (e.key === 'a' || e.key === 'A' || e.code === 'KeyA')) return { kind: 'selectAll' };
+  // The typed A; the key at KeyA only on a layout where it types no Latin letter (Ctrl+Q on AZERTY is not select all).
+  if (cmd && (e.key === 'a' || e.key === 'A' || (e.code === 'KeyA' && !/^[a-z]$/i.test(e.key)))) return { kind: 'selectAll' };
   switch (e.key) {
     case 'ArrowDown': return cmd ? { kind: 'edge', axis: 'row', to: 'last' } : { kind: 'move', axis: 'row', delta: 1 };
     case 'ArrowUp': return cmd ? { kind: 'edge', axis: 'row', to: 'first' } : { kind: 'move', axis: 'row', delta: -1 };

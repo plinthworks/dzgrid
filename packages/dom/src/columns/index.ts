@@ -201,7 +201,8 @@ export function columns(o: ColumnsOptions = {}): ColumnsFeature {
       }, { capture: true });
       // A press anywhere or the focus going elsewhere: kept, quietly (O10).
       scope.on(doc, 'pointerdown', () => leave(), { capture: true });
-      scope.on(doc, 'focusin', (e) => void (rm && e.target !== g.headerRenderer.cell(rm.id) && leave()));
+      // The real target (`composedPath`): in a shadow root the document hears the focus on the shadow host.
+      scope.on(doc, 'focusin', (e) => void (rm && e.composedPath()[0] !== g.headerRenderer.cell(rm.id) && leave()));
 
       // ---- The drag (column-move.md 1–10) ----
       let d: Drag | null = null;

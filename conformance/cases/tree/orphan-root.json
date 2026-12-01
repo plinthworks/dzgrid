@@ -36,7 +36,7 @@
         "code": "tree-orphan",
         "severity": "warning",
         "path": "parentId",
-        "detail": "y"
+        "detail": "1"
       }
     ]
   }

@@ -145,7 +145,9 @@ function setup(g: GridContext<unknown>, o: FindOptions, apis: WeakMap<object, Fi
     seen = now;
     const was = hits[cur];
     hits = [];
-    if (text) {
+    const q = fold(text);
+    // A text folding to nothing (a lone combining mark) finds nothing, never every cell.
+    if (q) {
       if (base.length !== hay[0].length || !base.every((v, i) => Object.is(v, hay[0][i]))) {
         // One string per row, its cells joined by U+0000 (never in a typed text): few objects for a big grid.
         const h: string[] = [];
@@ -159,7 +161,6 @@ function setup(g: GridContext<unknown>, o: FindOptions, apis: WeakMap<object, Fi
         }
         hay = [base, h, ix];
       }
-      const q = fold(text);
       const [, h, ix] = hay;
       for (let x = 0; x < h.length; x++) {
         const s = h[x]!;
@@ -280,6 +281,7 @@ function setup(g: GridContext<unknown>, o: FindOptions, apis: WeakMap<object, Fi
       hits = [];
       cur = -1;
       seen = [];
+      hay = [[], [], []];
       byRow = new Map();
       g.findText = '';
       paint();
@@ -296,6 +298,9 @@ function setup(g: GridContext<unknown>, o: FindOptions, apis: WeakMap<object, Fi
   scope.on(el.root, 'keydown', (e: KeyboardEvent) => {
     // A nested grid's bar took it first; an editor keeps it (the browser's).
     if (e.defaultPrevented || e.altKey || e.shiftKey || (g.mac ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'f' || g.editor) return;
+    // A popup's, a dialog's or a field's (other than the bar's): the browser's (find.md 2).
+    const t = e.target as Element;
+    if (t !== input && t.closest('.dzg-popup,input,textarea,select,[contenteditable]')) return;
     e.preventDefault();
     if (open) input.focus(), input.select();
     else api.open();

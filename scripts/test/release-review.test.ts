@@ -15,7 +15,7 @@ const pkg = (name: string) => JSON.parse(readFileSync(`${ROOT}packages/${name}/p
 const NAMES = ['core', 'dom', 'angular', 'theme', 'element'];
 const VERSIONS = Object.fromEntries(NAMES.map((n) => [pkg(n).name, pkg(n).version]));
 
-describe('1.17.0 as npm would receive it', () => {
+describe('1.17.1 as npm would receive it', () => {
   it('each manifest, once pinned as build.mjs does, has its @dzgrid peers on exactly its own version (owner 2026-12-01)', () => {
     for (const n of NAMES) {
       const pinned = pinPeers(pkg(n), VERSIONS);
@@ -71,10 +71,10 @@ describe('1.17.0 as npm would receive it', () => {
   // After `npm run pack:local`: the tarballs carry no test source, sandbox, capture or measure result, and each
   // non-theme package declares no side effects.
   const packed = `${ROOT}packed`;
-  /** The packs' version: 1.17.0 (`npm run pack:release`), or a local one (`npm run pack:local`, app-feedback 15: `1.17.1-local.<stamp>`). */
-  const V = existsSync(packed) ? (readdirSync(packed).find((f) => f.startsWith('dzgrid-core-'))?.slice(12, -4) ?? '1.17.0') : '1.17.0';
-  const local = V !== '1.17.0';
-  it.skipIf(!existsSync(packed))('the packed tarballs: no test sources, sideEffects as declared, version 1.17.0, every exported file present', () => {
+  /** The packs' version: 1.17.1 (`npm run pack:release`), or a local one (`npm run pack:local`, app-feedback 15: `1.17.1-local.<stamp>`). */
+  const V = existsSync(packed) ? (readdirSync(packed).find((f) => f.startsWith('dzgrid-core-'))?.slice(12, -4) ?? '1.17.1') : '1.17.1';
+  const local = V !== '1.17.1';
+  it.skipIf(!existsSync(packed))('the packed tarballs: no test sources, sideEffects as declared, version 1.17.1, every exported file present', () => {
     const tgz = readdirSync(packed).filter((f) => f.endsWith('.tgz'));
     expect(V).toMatch(/^(1\.17\.0|1\.17\.1-local\.\d{14})$/);
     // `@dzgrid/element` (Phase 11 L7) is packed from the first pack made after it: an older pack has the four.

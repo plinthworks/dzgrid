@@ -87,8 +87,10 @@ function setup(g: GridContext<unknown>, s: State, o: ResponsiveOptions): Feature
   s.g = g;
   const h = s.inner.setup(g);
   const { columns, kernel, el, doc } = g;
-  const root = el.root.getRootNode() as Document | ShadowRoot;
-  if (g.settings.injectStyles !== false && !root.querySelector?.('style[data-dzgrid-responsive]')) {
+  // Its shadow root, else the document (a host not yet attached: its style in the document's head).
+  const r0 = el.root.getRootNode();
+  const root = r0.nodeType === 11 ? (r0 as ShadowRoot) : doc;
+  if (g.settings.injectStyles !== false && !root.querySelector('style[data-dzgrid-responsive]')) {
     const st = doc.createElement('style');
     st.setAttribute('data-dzgrid-responsive', '');
     if (g.settings.nonce) st.setAttribute('nonce', g.settings.nonce);

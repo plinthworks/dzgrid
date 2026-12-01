@@ -42,7 +42,7 @@
     },
     "@dzgrid/core/tree": {
       "file": "packages/core/src/tree.ts",
-      "maxGzip": 3500,
+      "maxGzip": 3510,
       "over": "@dzgrid/core"
     },
     "@dzgrid/core/tree-lazy": {
@@ -833,7 +833,7 @@
     },
     "@dzgrid/dom/group-zone": {
       "file": "packages/dom/src/group-zone.ts",
-      "maxGzip": 2890,
+      "maxGzip": 2930,
       "external": [
         "@dzgrid/core",
         "@dzgrid/core/internal",
@@ -1085,7 +1085,7 @@
     },
     "@dzgrid/dom/find": {
       "file": "packages/dom/src/find.ts",
-      "maxGzip": 2700,
+      "maxGzip": 2740,
       "over": "@dzgrid/dom",
       "external": [
         "@dzgrid/core",

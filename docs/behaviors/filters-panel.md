@@ -44,7 +44,8 @@ filter at once from the top of the panel.
     forms (a field being edited is never rewritten, as in the popup). A column gone leaves the list; a new one joins it;
     new texts (another language) are drawn again.
 11. **Column search**: case and accents ignored, on the column's name. No match: « Aucune colonne ». After a pause, the
-    number found is said (« Colonnes trouvées : 3 »). Escape in the search empties it.
+    number found is said (« Colonnes trouvées : 3 »). Escape in the search empties it. The application opening
+    a column the search hides (`open(column)`) empties the search first.
 12. **Keyboard.** Tab: × → « Effacer tous les filtres » → search → the list's buttons and the open forms in order.
     On a column button: ↑ ↓ to the previous / next column button, Home / End to the first / last, Enter or Space folds
     or unfolds it; ↓ in the search goes to the first column. Escape inside a column's form (when the form did not
