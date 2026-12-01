@@ -17,5 +17,5 @@
       "@dzgrid/dom/*": ["../dom/src/*.ts"]
     }
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "test/types/**/*.ts"]
 }

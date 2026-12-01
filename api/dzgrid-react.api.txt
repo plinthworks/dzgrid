@@ -1,6 +1,7 @@
 # The accepted public type surface — written by scripts/api.mjs, checked by `npm run check:api`.
 # Changed only by an owner decision: `node scripts/api.mjs --accept "<decision>"` (see scripts/api.mjs).
 # history: 1.18.0 new package @dzgrid/react (owner 2026-12-01 « A puis B »: React 18 and 19, parts as React components; created alone, the other baselines untouched)
+# history: 1.18.0 unpublished: every optional prop takes undefined (second review, exactOptionalPropertyTypes) — @dzgrid/react#DzGridEventProps, @dzgrid/react#DzGridProps, @dzgrid/react#DzGridSettingsProps
 
 @ @dzgrid/react
 ## DZGRID_REACT_VERSION
@@ -38,7 +39,7 @@
   export type DzGridDefaults = Pick<GridSettings<unknown>, 'locale' | 'timeZone' | 'direction' | 'density' | 'rowHeight' | 'numerals' | 'features'>;
 ## DzGridEventProps
   export type DzGridEventProps<T> = {
-      readonly [K in Exclude<GridEvent<T>['type'], 'problems'> as `on${Capitalize<K>}`]?: (e: Ev<T, K>) => void;
+      readonly [K in Exclude<GridEvent<T>['type'], 'problems'> as `on${Capitalize<K>}`]?: ((e: Ev<T, K>) => void) | undefined;
   };
 ## DzGridHandle
   export declare class DzGridHandle<T = unknown> {
@@ -75,40 +76,40 @@
   }
 ## DzGridProps
   export type DzGridProps<T> = DzGridSettingsProps<T> & DzGridEventProps<T> & {
-      readonly quick?: string;
-      readonly filter?: FilterModel;
-      readonly advancedFilter?: FilterExpression | null;
-      readonly selected?: SelectionState;
-      readonly expanded?: ReadonlySet<RowKey>;
-      readonly groupBy?: readonly string[];
-      readonly state?: GridState | null;
+      readonly quick?: string | undefined;
+      readonly filter?: FilterModel | undefined;
+      readonly advancedFilter?: FilterExpression | null | undefined;
+      readonly selected?: SelectionState | undefined;
+      readonly expanded?: ReadonlySet<RowKey> | undefined;
+      readonly groupBy?: readonly string[] | undefined;
+      readonly state?: GridState | null | undefined;
       readonly pinnedRows?: {
           readonly top?: readonly T[];
           readonly bottom?: readonly T[];
-      };
-      readonly save?: SaveHandler<T>;
-      readonly floatingFilters?: boolean;
-      readonly nested?: SlotContext['detail'];
-      readonly nestedArrows?: 'rows';
-      readonly nestedInlineScroll?: 'master';
-      readonly onAdvancedFilterChange?: (expr: FilterExpression | null) => void;
-      readonly onExpandedChange?: (open: ReadonlySet<RowKey>) => void;
-      readonly onProblems?: (problems: readonly Problem[]) => void;
-      readonly onGridEvent?: (e: GridEvent<T>) => void;
-      readonly onGridReady?: (handle: DzGridHandle<T>) => void;
-      readonly id?: string;
-      readonly className?: string;
-      readonly style?: CSSProperties;
+      } | undefined;
+      readonly save?: SaveHandler<T> | undefined;
+      readonly floatingFilters?: boolean | undefined;
+      readonly nested?: SlotContext['detail'] | undefined;
+      readonly nestedArrows?: 'rows' | undefined;
+      readonly nestedInlineScroll?: 'master' | undefined;
+      readonly onAdvancedFilterChange?: ((expr: FilterExpression | null) => void) | undefined;
+      readonly onExpandedChange?: ((open: ReadonlySet<RowKey>) => void) | undefined;
+      readonly onProblems?: ((problems: readonly Problem[]) => void) | undefined;
+      readonly onGridEvent?: ((e: GridEvent<T>) => void) | undefined;
+      readonly onGridReady?: ((handle: DzGridHandle<T>) => void) | undefined;
+      readonly id?: string | undefined;
+      readonly className?: string | undefined;
+      readonly style?: CSSProperties | undefined;
   };
 ## DzGridProvider
   export declare function DzGridProvider(props: DzGridConfig & {
       readonly children?: ReactNode;
   }): ReactNode;
 ## DzGridSettingsProps
-  export type DzGridSettingsProps<T> = Omit<Partial<S<T>>, 'onEvent' | 'columns' | 'getRowId' | 'messages'> & {
+  export type DzGridSettingsProps<T> = Readonly<Opt<Omit<S<T>, 'onEvent' | 'columns' | 'getRowId' | 'messages'>>> & {
       readonly columns: S<T>['columns'] | DzColumns<T>;
       readonly getRowId: (row: T) => RowIdInput;
-      readonly messages?: GridMessages;
+      readonly messages?: GridMessages | undefined;
   };
 ## DzPartComponent
   export type DzPartComponent<S extends WiredSlot = 'cell'> = ComponentType<DzPartProps<S>>;

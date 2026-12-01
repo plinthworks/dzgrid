@@ -7,60 +7,63 @@ import type { GridState } from '@dzgrid/core/state';
 import { detailConflicts } from '@dzgrid/core/detail';
 import { UPDATE_POLICY, createGrid, type GridFeature, type GridInstance, type GridMessages, type GridSettings, type SlotContext, type SlotPart } from '@dzgrid/dom';
 import { DzGridHandle } from './handle.js';
-import { MARKS, OWN, Portals, boundPart, named, portalsOf, type DzColumns } from './parts.js';
+import { MARKS, Portals, boundPart, named, portalsOf, type DzColumns } from './parts.js';
 import { ConfigContext, HandleContext, type DzGridConfig } from './provider.js';
 import { shadowedParts } from './shadow.js';
 
 type S<T> = GridSettings<T>;
 type Ev<T, K extends GridEvent<T>['type']> = Extract<GridEvent<T>, { type: K }>;
 
+/** Each key optional and taking `undefined` (an app under `exactOptionalPropertyTypes` passes a value it may not have). */
+type Opt<X> = { [K in keyof X]?: X[K] | undefined };
+
 /** Every grid event as a prop `on` + its type (react.md 9): `onCellClicked`, `onSelectionChanged`… (`problems`: `onProblems`). */
 export type DzGridEventProps<T> = {
-  readonly [K in Exclude<GridEvent<T>['type'], 'problems'> as `on${Capitalize<K>}`]?: (e: Ev<T, K>) => void;
+  readonly [K in Exclude<GridEvent<T>['type'], 'problems'> as `on${Capitalize<K>}`]?: ((e: Ev<T, K>) => void) | undefined;
 };
 
 /** The settings as props: `createGrid`'s, `columns` taking components too (react.md 1). */
-export type DzGridSettingsProps<T> = Omit<Partial<S<T>>, 'onEvent' | 'columns' | 'getRowId' | 'messages'> & {
+export type DzGridSettingsProps<T> = Readonly<Opt<Omit<S<T>, 'onEvent' | 'columns' | 'getRowId' | 'messages'>>> & {
   readonly columns: S<T>['columns'] | DzColumns<T>;
   /** Read when the grid is made (react.md 3): an arrow written inline is fine. */
   readonly getRowId: (row: T) => RowIdInput;
   /** Here or from `<DzGridProvider messages>`; until there are some, no grid (made when they come). */
-  readonly messages?: GridMessages;
+  readonly messages?: GridMessages | undefined;
 };
 
 export type DzGridProps<T> = DzGridSettingsProps<T> &
   DzGridEventProps<T> & {
     /** Unset, the grid owns them; set, written as the host; the user's changes come back by their events (react.md 13). */
-    readonly quick?: string;
-    readonly filter?: FilterModel;
+    readonly quick?: string | undefined;
+    readonly filter?: FilterModel | undefined;
     /** The advanced filter's expression: the filter model's `''` entry; null removes it. */
-    readonly advancedFilter?: FilterExpression | null;
-    readonly selected?: SelectionState;
+    readonly advancedFilter?: FilterExpression | null | undefined;
+    readonly selected?: SelectionState | undefined;
     /** The rows open (a tree's parents, details' masters). */
-    readonly expanded?: ReadonlySet<RowKey>;
+    readonly expanded?: ReadonlySet<RowKey> | undefined;
     /** The grouping columns (`grouping()` in `features`). */
-    readonly groupBy?: readonly string[];
+    readonly groupBy?: readonly string[] | undefined;
     /** The layout to apply (`gridState()` in `features`); never applied when it equals the grid's own state. */
-    readonly state?: GridState | null;
+    readonly state?: GridState | null | undefined;
     /** The pinned rows (`pinnedRows()` in `features`): `[]` empties a side, an omitted side stays. */
-    readonly pinnedRows?: { readonly top?: readonly T[]; readonly bottom?: readonly T[] };
+    readonly pinnedRows?: { readonly top?: readonly T[]; readonly bottom?: readonly T[] } | undefined;
     /** The app's save (`edit()` in `features`): once set, each value is the grid's save. */
-    readonly save?: SaveHandler<T>;
+    readonly save?: SaveHandler<T> | undefined;
     /** The floating filter row (`filters()`), written only when this prop changes. */
-    readonly floatingFilters?: boolean;
+    readonly floatingFilters?: boolean | undefined;
     /** In a detail panel's part, the panel's context: Escape goes back to its cell (react.md 21). */
-    readonly nested?: SlotContext['detail'];
-    readonly nestedArrows?: 'rows';
-    readonly nestedInlineScroll?: 'master';
-    readonly onAdvancedFilterChange?: (expr: FilterExpression | null) => void;
-    readonly onExpandedChange?: (open: ReadonlySet<RowKey>) => void;
-    readonly onProblems?: (problems: readonly Problem[]) => void;
-    readonly onGridEvent?: (e: GridEvent<T>) => void;
+    readonly nested?: SlotContext['detail'] | undefined;
+    readonly nestedArrows?: 'rows' | undefined;
+    readonly nestedInlineScroll?: 'master' | undefined;
+    readonly onAdvancedFilterChange?: ((expr: FilterExpression | null) => void) | undefined;
+    readonly onExpandedChange?: ((open: ReadonlySet<RowKey>) => void) | undefined;
+    readonly onProblems?: ((problems: readonly Problem[]) => void) | undefined;
+    readonly onGridEvent?: ((e: GridEvent<T>) => void) | undefined;
     /** The handle, once the grid is made, before the events of its making. */
-    readonly onGridReady?: (handle: DzGridHandle<T>) => void;
-    readonly id?: string;
-    readonly className?: string;
-    readonly style?: CSSProperties;
+    readonly onGridReady?: ((handle: DzGridHandle<T>) => void) | undefined;
+    readonly id?: string | undefined;
+    readonly className?: string | undefined;
+    readonly style?: CSSProperties | undefined;
   };
 
 /** Every setting but `onEvent`, from the DOM layer's own list: a new setting reaches the wrapper by itself. */
@@ -95,6 +98,7 @@ class Life<T> {
   grid: GridInstance<T, RowModel<T>> | null = null;
   k: GridKernel<T, RowModel<T>> | null = null;
   #el: HTMLElement | null = null;
+  #cfg: DzGridConfig | null = null;
   #last: Record<string, unknown> = {};
   /** The props seen at the last commit: a model, `state`, `save`… written only when its own prop changed. */
   #prev: Partial<DzGridProps<T>> = {};
@@ -114,11 +118,11 @@ class Life<T> {
   #unnest?: (() => void) | undefined;
 
   /** The registry: the components named in `columns`, the provider's, `parts`; React entries bound to this grid. */
-  #registry(): Record<string, SlotPart> {
-    const key = [this.config.parts, this.props.parts, Object.keys(OWN).length];
+  #registry(own: Readonly<Record<string, SlotPart>>): Record<string, SlotPart> {
+    const key = [this.config.parts, this.props.parts, own];
     if (this.#reg && key.every((x, i) => Object.is(x, this.#reg!.key[i]))) return this.#reg.parts;
     const all: Record<string, SlotPart> = {};
-    for (const r of [OWN, this.config.parts ?? {}, this.props.parts ?? {}]) {
+    for (const r of [own, this.config.parts ?? {}, this.props.parts ?? {}]) {
       for (const n in r) {
         const e = r[n]!;
         const m = MARKS.get(e);
@@ -137,16 +141,21 @@ class Life<T> {
     const s: Record<string, unknown> = {};
     for (const k of KEYS) s[k] = p[k] ?? d[k];
     // The columns first: the components they name join the registry read just after.
-    const columns = named(this.props.columns as DzColumns<T>);
+    const { cols: columns, own } = named(this.props.columns as DzColumns<T>);
     for (const k of INTL) if (!fits(k, s[k])) s[k] = undefined;
     s['messages'] = this.props.messages ?? this.config.messages ?? this.#last['messages'];
-    s['parts'] = this.#registry();
+    s['parts'] = this.#registry(own);
     s['columns'] = columns;
+    // `rows` back to undefined (a refetch) shows no rows; the grid would keep the old ones (second review).
+    if (s['rows'] === undefined && this.#last['rows'] !== undefined && s['source'] === undefined) s['rows'] = [];
     return s;
   }
 
   /** After each commit: the grid made (once there are messages), else the live settings that changed sent, then the models. */
   commit(el: HTMLElement): void {
+    // A pass of the portals alone (a part mounted or rebound): nothing of the grid's changed (second review).
+    if (this.grid && this.props === this.#prev && this.config === this.#cfg && el === this.#el) return;
+    this.#cfg = this.config;
     this.#el = el;
     const p = this.props;
     const prev = this.#prev;
@@ -229,6 +238,7 @@ class Life<T> {
     this.handle._attach(null);
     this.#last = {};
     this.#prev = {};
+    this.#cfg = null;
     this.#early = null;
     this.#told.clear();
     this.#saves = false;
@@ -352,10 +362,19 @@ class Life<T> {
     const inlineScroll = this.props.nestedInlineScroll;
     if (arrows || inlineScroll) this.#unnest = c.adopt?.(g, { ...(arrows && { arrows }), ...(inlineScroll && { inlineScroll }) });
     let tip = false;
-    el.addEventListener('keydown', () => void (tip = el.querySelector<HTMLElement>(':scope > .dzg > .dzg-tooltip')?.hidden === false), true);
-    el.addEventListener('keydown', (e) => {
+    const peek = (): void => void (tip = el.querySelector<HTMLElement>(':scope > .dzg > .dzg-tooltip')?.hidden === false);
+    const esc = (e: KeyboardEvent): void => {
       if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing && !tip && (e.target as Element).closest('.dzg')?.parentElement === el) e.preventDefault(), this.props.nested?.leave?.();
-    });
+    };
+    el.addEventListener('keydown', peek, true);
+    el.addEventListener('keydown', esc);
+    const adopted = this.#unnest;
+    // Taken off with the grid: a grid made again (strict mode) adds them once more (second review).
+    this.#unnest = () => {
+      adopted?.();
+      el.removeEventListener('keydown', peek, true);
+      el.removeEventListener('keydown', esc);
+    };
   }
 
   #hear(e: GridEvent<T>): void {
@@ -400,7 +419,9 @@ function DzGridInner<T>(props: DzGridProps<T>, ref: Ref<DzGridHandle<T>>): React
     m.portals.render = render;
     if (el.current) m.commit(el.current);
   });
-  useCommit(
+  // The grid goes in a passive cleanup: a sibling that suspends (or an `<Activity>` hidden) runs the layout cleanups
+  // only, and the grid stays with its query, scroll and selection for when it shows again (second review).
+  useEffect(
     () => () => {
       m.portals.render = null;
       m.destroy();

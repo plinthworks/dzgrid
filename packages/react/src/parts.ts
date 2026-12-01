@@ -68,30 +68,45 @@ const isComponent = (x: unknown): x is ComponentType<any> => typeof x === 'funct
 
 let made = 0;
 const ids = new WeakMap<object, number>();
-/** Every part made for a component named in `columns`, by its name `dzg-react-<slot>-<n>`. */
-export const OWN: Record<string, SlotPart> = {};
-const memo = new WeakMap<object, readonly ColumnOrGroup<any>[]>();
+/** One registry entry per component and slot, made once: a grid binds it once (second review: no module-wide list). */
+const entries = new WeakMap<object, Partial<Record<WiredSlot, SlotPart>>>();
+const entryOf = (s: WiredSlot, x: ComponentType<any>): SlotPart => {
+  let m = entries.get(x);
+  if (!m) entries.set(x, (m = {}));
+  return (m[s] ??= reactPart(s, x) as SlotPart);
+};
+/** The columns with names, and the parts those names stand for: this grid's own, released with its columns. */
+export interface Named<T> {
+  readonly cols: readonly ColumnOrGroup<T>[] | undefined;
+  readonly own: Readonly<Record<string, SlotPart>>;
+}
+const NONE_OWN: Readonly<Record<string, SlotPart>> = Object.freeze({});
+const memo = new WeakMap<object, Named<any>>();
 
-const walk = (list: readonly any[]): any[] =>
+const walk = (list: readonly any[], own: Record<string, SlotPart>): any[] =>
   list.map((c) => {
-    if (c?.children) return { ...c, children: walk(c.children) };
+    if (c?.children) return { ...c, children: walk(c.children, own) };
     let ui: any;
     for (const s of ['cell', 'header', 'tooltip'] as const) {
       const x = c?.ui?.[s];
       if (!isComponent(x)) continue;
       if (!ids.has(x)) ids.set(x, ++made);
       const n = `dzg-react-${s}-${ids.get(x)}`;
-      OWN[n] ??= reactPart(s, x) as SlotPart;
+      own[n] = entryOf(s, x);
       (ui ??= { ...c.ui })[s] = n;
     }
     return ui ? { ...c, ui } : c;
   });
 
 /** The columns with a name in place of each component (the grid takes strings); the same answer for the same array. */
-export const named = <T>(cols: readonly DzColumnOrGroup<T>[] | undefined): readonly ColumnOrGroup<T>[] | undefined => {
-  if (!Array.isArray(cols)) return cols as undefined;
+export const named = <T>(cols: readonly DzColumnOrGroup<T>[] | undefined): Named<T> => {
+  if (!Array.isArray(cols)) return { cols: cols as undefined, own: NONE_OWN };
   let m = memo.get(cols);
-  if (!m) memo.set(cols, (m = walk(cols)));
+  if (!m) {
+    const own: Record<string, SlotPart> = {};
+    const out = walk(cols, own);
+    memo.set(cols, (m = { cols: out, own: Object.keys(own).length ? own : NONE_OWN }));
+  }
   return m;
 };
 
@@ -100,6 +115,8 @@ interface Item {
   readonly box: HTMLElement;
   readonly component: ComponentType<any>;
   cell: object;
+  /** Its portal, made again only when its context changes: React skips the parts a pass did not touch (second review). */
+  node: ReactNode;
 }
 
 /**
@@ -118,13 +135,21 @@ export class Portals {
 
   add(box: HTMLElement, component: ComponentType<any>, cell: object): number {
     const id = ++this.#next;
-    this.items.set(id, { box, component, cell });
+    const it: Item = { box, component, cell, node: null };
+    it.node = this.#node(id, it);
+    this.items.set(id, it);
     this.#changed();
     return id;
   }
   set(id: number, cell: object): void {
     const it = this.items.get(id);
-    if (it) (it.cell = cell), this.#changed();
+    if (!it) return;
+    it.cell = cell;
+    it.node = this.#node(id, it);
+    this.#changed();
+  }
+  #node(id: number, it: Item): ReactNode {
+    return createPortal(createElement(Fence, { portals: this, component: it.component, cell: it.cell }, createElement(it.component, { cell: it.cell })), it.box, String(id));
   }
   drop(id: number): void {
     if (this.items.delete(id)) this.#changed();
@@ -216,6 +241,6 @@ class Fence extends Component<{ readonly portals: Portals; readonly component: o
 /** The portals of one grid, as React children of `<DzGrid>` (so the app's contexts reach them). */
 export function portalsOf(p: Portals): ReactNode[] {
   const out: ReactNode[] = [];
-  for (const [id, it] of p.items) out.push(createPortal(createElement(Fence, { portals: p, component: it.component, cell: it.cell }, createElement(it.component, { cell: it.cell })), it.box, String(id)));
+  for (const it of p.items.values()) out.push(it.node);
   return out;
 }

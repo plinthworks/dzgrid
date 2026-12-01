@@ -27,7 +27,11 @@ import { DzGrid } from '@dzgrid/react';
 5. A `locale` or `timeZone` that `Intl` refuses is not given to the grid (its formatters would throw): the grid
    keeps its default and `invalid-setting` (warning, path the prop's name, detail the value) is told once per value.
 6. A patch the grid refuses (throws) is told as `invalid-setting` at `update`, never thrown out of React's commit.
-7. Strict mode (effects run, cleaned, run again): the grid is made, destroyed, made again; one grid at the end.
+7. Strict mode (effects run, cleaned, run again): the grid is made, destroyed, made again; one grid at the end. A
+   sibling that suspends (or an `<Activity>` hidden) keeps the grid: its query, selection and scroll are there when it
+   shows again, `onGridReady` is not told twice (the grid goes in a passive cleanup, which hiding does not run).
+   `rows` back to `undefined` (no `source`) shows no rows. Every optional prop takes `undefined`
+   (`exactOptionalPropertyTypes`).
 8. On a server (`renderToString`) the component renders the empty `<div>` and makes no grid; importing the package
    never touches `document` or `window`.
 
@@ -73,7 +77,9 @@ import { DzGrid } from '@dzgrid/react';
     component (same instance, new `cell`); a destroyed part leaves no node.
 18. A part mounted outside React's own work (a scroll, a key) is rendered at once (`flushSync`): the grid can focus
     or measure it right after. Mounted while React is committing (the grid made or updated by the wrapper) it is
-    rendered in the same commit, before the browser paints.
+    rendered in the same commit, before the browser paints. Each part keeps its portal until its context changes: a
+    pass renders the parts rebound, not every part (second review, 2026-12-01). A component named in `columns` is
+    this grid's own part, released with its columns, never sent to another grid.
 19. Focus: the part's `cell.focuses(fn)` if it gave one, else the first tabbable element inside.
 20. A component that throws while rendering is caught for that part alone (the rest of the app and the grid stay):
     its cell is empty and the error is reported once per component as the grid reports a part's own bug
