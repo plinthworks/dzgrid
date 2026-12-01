@@ -2,6 +2,39 @@
 
 A data grid written from scratch in TypeScript, for applications where right-to-left text, Arabic, time zones and screen readers are not an afterthought.
 
+**Server-side rows, pivot, set filters, Excel and PDF export, ranges, master/detail, row grouping, batch editing — MIT,
+no dependency, for React, Angular, a Web Component or plain TypeScript.**
+
+![DzGrid: 200 000 made-up rows sorted, searched, scrolled, grouped with totals, then in Arabic right to left and dark](docs/media/dzgrid-demo.gif)
+
+[Documentation](https://plinthworks.github.io/dzgrid/) · [React](https://plinthworks.github.io/dzgrid/getting-started/react/) · [Angular](https://plinthworks.github.io/dzgrid/getting-started/angular/) · [Web Component](https://plinthworks.github.io/dzgrid/getting-started/web-component/) · [Try React in StackBlitz](https://stackblitz.com/github/plinthworks/dzgrid/tree/main/examples/react-starter) · [Benchmark](docs/benchmark/README.md) · [Changelog](CHANGELOG.md)
+
+## How it compares
+
+What an application usually needs from a grid's paid tier, and where DzGrid stands (a fuller list, with what is
+partial or missing: [`docs/gap-aggrid-2026-11.md`](docs/gap-aggrid-2026-11.md), in French).
+
+| | DzGrid | AG Grid Community | AG Grid Enterprise | Tabulator |
+|---|---|---|---|---|
+| Licence | MIT | MIT | Commercial | MIT |
+| Server-side rows (sort, filter, group on the server) | ✅ | partial (no groups) | ✅ | partial (no groups) |
+| Pivot, also computed by the server | ✅ | — | ✅ | — |
+| Set filter (a value list with counts) | ✅ | — | ✅ | partial |
+| Excel export (.xlsx) | ✅ | — | ✅ | ✅ |
+| PDF export (generated, not printed) | ✅ | — | — | ✅ |
+| Cell ranges, clipboard, fill handle | ✅ | — | ✅ | partial |
+| Row grouping with totals, master/detail, tree | ✅ | — | ✅ | ✅ |
+| Integrated charts | — | — | ✅ | — |
+| Bundle of the benchmark's page (JS + CSS, gzip) ¹ | 54 KB | 330 KB | — | 110 KB |
+
+Read from each grid's public documentation (2026-11); tell us in an issue if a line is wrong. ¹ DzGrid's page
+loaded its core and DOM entries only (each feature is its own entry); the others load every feature.
+
+The benchmark ([method and every number](docs/benchmark/README.md), DzGrid 1.7.0, 2026-11-09), 100 000 rows × 20
+columns in Chrome: first render 35 ms (AG Grid 70, Tabulator 69), a sort 33 ms (99, 124), an update of 1 000 rows
+24 ms (43, 625), 3 MB of heap (24, 17). Where DzGrid is slower: jumping to a row (one frame more), and a first render
+of a million rows (Tabulator 175 ms, DzGrid 258).
+
 - **A pure core** (`@dzgrid/core`): rows, columns, sorting, filtering, quick search, selection, paging, the keyboard model — no DOM, no dependency, the same results in Node and in the browser.
 - **A DOM layer** (`@dzgrid/dom`): virtual scrolling over a million rows, pinned columns, keyboard navigation following the WAI-ARIA grid pattern, tooltips, popups in the browser's top layer, rows that follow the reader's text zoom; a tree (WAI-ARIA treegrid) and master/detail rows with nested grids, each its own entry.
 - **Editing** (`@dzgrid/core/edit`, `@dzgrid/dom/edit`, `/editors`, `/editors-list`): F2, Enter, a double click or typing opens a field (text, number, day, instant with a tzslot calendar loaded on demand, yes/no, a list); the application's `save` decides, one gesture is one request; a refused value blinks and says why; undo and redo, 100 gestures.
@@ -11,7 +44,9 @@ A data grid written from scratch in TypeScript, for applications where right-to-
 - **React** (`@dzgrid/react`): `<DzGrid>` for React 18 and 19, settings as props, events as `on…` props, cells and editors as React components (portals: your providers reach them).
 - **A Web Component** (`@dzgrid/element`): `<dz-grid>` for plain HTML and any framework (Vue, Svelte…): properties and attributes, `dzg-*` DOM events, in the page so the theme applies.
 
-> **Status: 1.1.0 prepared (2026-10-28, the Phase 6 close; 1.0.0 is on npm; see [`CHANGELOG.md`](CHANGELOG.md)).** Phases 0 to 6 are done (core, DOM layer, theme, server, filters, export, Angular, tree, master/detail, editing, blocks of cells, the clipboard, the fill handle; moving columns, the column menu and chooser, the grid's state, collapsible header groups, editable pinned rows, automatic row height, printing). Still open by hand: input methods and phones (a11y 124a–b), real Excel / Google Sheets / Safari checks, screen-reader listening, the Arabic review. Next: Phases 7 to 11, then the documentation website — see [`docs/STATUS.md`](docs/STATUS.md). From 1.0.0 on, breaking changes need a major version.
+> **Status: 1.18.0** (see [`CHANGELOG.md`](CHANGELOG.md)). From 1.0.0 on, breaking changes need a major version. Still
+> open by hand: input methods and phones, real Excel / Google Sheets / Safari checks, screen-reader listening, the
+> Arabic review — see [`docs/STATUS.md`](docs/STATUS.md).
 
 ## What it cares about
 

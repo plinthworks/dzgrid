@@ -1,0 +1,23 @@
+{
+  "name": "dzgrid-react-starter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@dzgrid/core": "1.18.0",
+    "@dzgrid/dom": "1.18.0",
+    "@dzgrid/react": "1.18.0",
+    "@dzgrid/theme": "1.18.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.6"
+  }
+}

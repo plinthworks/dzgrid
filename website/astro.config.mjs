@@ -61,7 +61,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'DzGrid',
-      description: 'A data grid written from scratch in TypeScript: a pure core, a DOM layer, a theme, Angular and a Web Component.',
+      description: 'A data grid written from scratch in TypeScript: a pure core, a DOM layer, a theme, React, Angular and a Web Component.',
       logo: { src: './src/assets/logo.svg', alt: '' },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/plinthworks/dzgrid' }],

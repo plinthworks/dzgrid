@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DzGrid showcase</title>
+<link rel="stylesheet" href="/packages/theme/dzgrid.css">
+<link rel="stylesheet" href="/packages/theme/grouping.css">
+<link rel="stylesheet" href="/packages/theme/sparkline.css">
+<style>
+  body { margin: 0; padding: 20px 24px; font: 15px system-ui, sans-serif; background: var(--tz-bg); color: var(--tz-fg); color-scheme: var(--tz-color-scheme, light dark); }
+  header { display: flex; align-items: center; gap: 16px; margin-block-end: 14px; }
+  h1 { font-size: 20px; margin: 0; }
+  header input { font: inherit; padding: 6px 10px; inline-size: 240px; border: 1px solid var(--tz-border, #8884); border-radius: 6px; background: transparent; color: inherit; }
+  header .note { margin-inline-start: auto; opacity: .7; font-size: 13px; }
+  #grid { block-size: 600px; display: flex; flex-direction: column; }
+</style>
+</head>
+<body>
+<header><h1 id="title">Shipments</h1><input id="q" placeholder="Search" aria-label="Search"><span class="note" id="note"></span></header>
+<main><div id="grid"></div></main>
+<script type="module" src="/node_modules/.cache/dzgrid-showcase/app.js"></script>
+</body>
+</html>
