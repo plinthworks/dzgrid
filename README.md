@@ -3,37 +3,24 @@
 A data grid written from scratch in TypeScript, for applications where right-to-left text, Arabic, time zones and screen readers are not an afterthought.
 
 **Server-side rows, pivot, set filters, Excel and PDF export, ranges, master/detail, row grouping, batch editing — MIT,
-no dependency, for React, Angular, a Web Component or plain TypeScript.**
+no runtime dependency, for React, Angular, a Web Component or plain TypeScript.**
 
 ![DzGrid: 200 000 made-up rows sorted, searched, scrolled, grouped with totals, then in Arabic right to left and dark](docs/media/dzgrid-demo.gif)
 
-[Documentation](https://plinthworks.github.io/dzgrid/) · [React](https://plinthworks.github.io/dzgrid/getting-started/react/) · [Angular](https://plinthworks.github.io/dzgrid/getting-started/angular/) · [Web Component](https://plinthworks.github.io/dzgrid/getting-started/web-component/) · [Try React in StackBlitz](https://stackblitz.com/github/plinthworks/dzgrid/tree/main/examples/react-starter) · [Benchmark](docs/benchmark/README.md) · [Changelog](CHANGELOG.md)
+[Documentation](https://plinthworks.github.io/dzgrid/) · [React](https://plinthworks.github.io/dzgrid/getting-started/react/) · [Angular](https://plinthworks.github.io/dzgrid/getting-started/angular/) · [Web Component](https://plinthworks.github.io/dzgrid/getting-started/web-component/) · [Try React in StackBlitz](https://stackblitz.com/github/plinthworks/dzgrid/tree/main/examples/react-starter) · [Changelog](CHANGELOG.md)
 
-## How it compares
+## What you can do with it
 
-What an application usually needs from a grid's paid tier, and where DzGrid stands (a fuller list, with what is
-partial or missing: [`docs/gap-aggrid-2026-11.md`](docs/gap-aggrid-2026-11.md), in French).
+- **Show big tables smoothly**: a million rows scroll at 60 frames a second (measured in Chrome), columns pinned at either side, sizes that follow the reader's text zoom.
+- **Let people find what they need**: sort on several columns, filter by text, number, date or a value list with counts, search everything at once, save and restore the view.
+- **Load from your server**: sorting, filtering, grouping and pivot done by the server, page by page, with only the latest answer ever shown.
+- **Group and total**: row groups with sums and averages, pivot tables, trees, master/detail rows with a grid inside.
+- **Edit like a spreadsheet**: type in a cell, check the value, undo and redo; select blocks, copy and paste with Excel or Sheets, drag the fill handle.
+- **Export**: Excel (.xlsx), PDF, CSV, JSON, print.
+- **Reach everyone**: Arabic and right to left for real, English, French and Arabic messages, time zones handled, full keyboard use built to the WAI-ARIA grid pattern, checked by automated accessibility tests (listening with real screen readers is still to come).
+- **Make it yours**: light and dark themes, your own cells, headers and editors as React or Angular components, MIT licence, no runtime dependency.
 
-| | DzGrid | AG Grid Community | AG Grid Enterprise | Tabulator |
-|---|---|---|---|---|
-| Licence | MIT | MIT | Commercial | MIT |
-| Server-side rows (sort, filter, group on the server) | ✅ | partial (no groups) | ✅ | partial (no groups) |
-| Pivot, also computed by the server | ✅ | — | ✅ | — |
-| Set filter (a value list with counts) | ✅ | — | ✅ | partial |
-| Excel export (.xlsx) | ✅ | — | ✅ | ✅ |
-| PDF export (generated, not printed) | ✅ | — | — | ✅ |
-| Cell ranges, clipboard, fill handle | ✅ | — | ✅ | partial |
-| Row grouping with totals, master/detail, tree | ✅ | — | ✅ | ✅ |
-| Integrated charts | — | — | ✅ | — |
-| Bundle of the benchmark's page (JS + CSS, gzip) ¹ | 54 KB | 330 KB | — | 110 KB |
-
-Read from each grid's public documentation (2026-11); tell us in an issue if a line is wrong. ¹ DzGrid's page
-loaded its core and DOM entries only (each feature is its own entry); the others load every feature.
-
-The benchmark ([method and every number](docs/benchmark/README.md), DzGrid 1.7.0, 2026-11-09), 100 000 rows × 20
-columns in Chrome: first render 35 ms (AG Grid 70, Tabulator 69), a sort 33 ms (99, 124), an update of 1 000 rows
-24 ms (43, 625), 3 MB of heap (24, 17). Where DzGrid is slower: jumping to a row (one frame more), and a first render
-of a million rows (Tabulator 175 ms, DzGrid 258).
+## The packages
 
 - **A pure core** (`@dzgrid/core`): rows, columns, sorting, filtering, quick search, selection, paging, the keyboard model — no DOM, no dependency, the same results in Node and in the browser.
 - **A DOM layer** (`@dzgrid/dom`): virtual scrolling over a million rows, pinned columns, keyboard navigation following the WAI-ARIA grid pattern, tooltips, popups in the browser's top layer, rows that follow the reader's text zoom; a tree (WAI-ARIA treegrid) and master/detail rows with nested grids, each its own entry.
