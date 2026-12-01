@@ -81,7 +81,7 @@ export default defineConfig({
         {
           label: 'Getting started',
           translations: { fr: 'Prise en main' },
-          items: ['typescript', 'angular', 'web-component'].map((page) => ({ slug: `getting-started/${page}` })),
+          items: ['typescript', 'angular', 'react', 'web-component'].map((page) => ({ slug: `getting-started/${page}` })),
         },
         {
           label: 'Guides',

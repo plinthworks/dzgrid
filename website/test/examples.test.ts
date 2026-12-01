@@ -17,7 +17,7 @@ import { parse } from '../../scripts/api.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const DOCS = join(ROOT, 'website/src/content/docs');
-/** Compiled: `ts` whole, `html` by its module scripts (as JavaScript). Not code: install lines, CSS, JSON. */
+/** Compiled: `ts` and `tsx` (React, 1.18.0) whole, `html` by its module scripts (as JavaScript). Not code: install lines, CSS, JSON. */
 const NOT_CODE = new Set(['sh', 'bash', 'css', 'json', 'text']);
 const SLOTS = new Set(['ts', 'angular', 'element']);
 
@@ -80,7 +80,7 @@ describe('the site’s examples', () => {
   });
 
   it('every block is in a language the test knows', () => {
-    expect(all.filter((b) => !['ts', 'html', ...NOT_CODE].includes(b.lang)).map((b) => `${b.page}#${b.n}: ${b.lang || '(none)'}`)).toEqual([]);
+    expect(all.filter((b) => !['ts', 'tsx', 'html', ...NOT_CODE].includes(b.lang)).map((b) => `${b.page}#${b.n}: ${b.lang || '(none)'}`)).toEqual([]);
   });
 
   it('every tab is a known flavour and holds code to compile, or an install line', () => {
@@ -90,7 +90,7 @@ describe('the site’s examples', () => {
         const [, slot, body] = m;
         if (!SLOTS.has(slot!)) wrong.push(`${f.page}: tab ${slot}`);
         const inside = blocks(f.page, body!);
-        if (!inside.some((b) => b.lang === 'ts' || (b.lang === 'html' && scripts(b.code).length) || b.lang === 'sh')) wrong.push(`${f.page}: a ${slot} tab with nothing to compile`);
+        if (!inside.some((b) => b.lang === 'ts' || b.lang === 'tsx' || (b.lang === 'html' && scripts(b.code).length) || b.lang === 'sh')) wrong.push(`${f.page}: a ${slot} tab with nothing to compile`);
       }
     }
     expect(wrong).toEqual([]);
@@ -149,13 +149,13 @@ describe('the site’s examples', () => {
     // The same code in English and French is compiled once.
     const seen = new Map<string, string>();
     for (const b of all) {
-      const sources = b.lang === 'ts' ? [{ ext: 'ts', code: b.code }] : b.lang === 'html' ? scripts(b.code).map((code) => ({ ext: 'js', code })) : [];
+      const sources = b.lang === 'ts' || b.lang === 'tsx' ? [{ ext: b.lang, code: b.code }] : b.lang === 'html' ? scripts(b.code).map((code) => ({ ext: 'js', code })) : [];
       for (const s of sources) {
         const hash = createHash('sha256').update(s.code).digest('hex').slice(0, 12);
         if (seen.has(hash)) continue;
         const file = join(DIR, `${b.page.replace(/\.mdx?$/, '').replace(/\//g, '_')}-${b.n}-${hash}.${s.ext}`);
         // A module each: an example's names never meet another's.
-        writeFileSync(file, s.ext === 'ts' ? `${s.code}\nexport {};\n` : s.code);
+        writeFileSync(file, s.ext === 'ts' || s.ext === 'tsx' ? `${s.code}\nexport {};\n` : s.code);
         seen.set(hash, file);
       }
     }
@@ -163,7 +163,7 @@ describe('the site’s examples', () => {
     expect(list.length).toBeGreaterThan(20);
     writeFileSync(join(DIR, 'tsconfig.json'), JSON.stringify({
       extends: join(ROOT, 'packages/angular/tsconfig.spec.json'),
-      compilerOptions: { allowJs: true, checkJs: false, noUnusedLocals: false, types: ['node'] },
+      compilerOptions: { allowJs: true, checkJs: false, noUnusedLocals: false, types: ['node'], jsx: 'react-jsx' },
       include: list, exclude: [],
     }));
     const r = spawnSync(process.execPath, [join(ROOT, 'node_modules/@angular/compiler-cli/bundles/src/bin/ngc.js'), '-p', join(DIR, 'tsconfig.json'), '--noEmit'], { cwd: ROOT, encoding: 'utf8' });

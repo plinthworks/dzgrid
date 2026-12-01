@@ -18,8 +18,8 @@ describe('release.mjs', () => {
     '@dzgrid/element': { name: '@dzgrid/element', version: v, peerDependencies: { '@dzgrid/core': peer, '@dzgrid/dom': peer } },
   });
 
-  it('publishes dependencies before dependents: core, dom, theme, angular, element (Phase 11 L7)', () => {
-    expect(ORDER).toEqual(['core', 'dom', 'theme', 'angular', 'element']);
+  it('publishes dependencies before dependents: core, dom, theme, angular, element (Phase 11 L7), react (1.18.0)', () => {
+    expect(ORDER).toEqual(['core', 'dom', 'theme', 'angular', 'element', 'react']);
   });
 
   it('accepts five manifests at the tag\'s version, peers on exactly that version (owner 2026-12-01)', () => {
@@ -38,8 +38,8 @@ describe('release.mjs', () => {
   });
 
   it('skips what the registry already has, publishes the rest in order', () => {
-    expect(toPublish('1.0.0', { core: ['1.0.0'], dom: [], theme: ['0.9.0'], angular: [] })).toEqual(['dom', 'theme', 'angular', 'element']);
-    expect(toPublish('1.0.0', { core: ['1.0.0'], dom: ['1.0.0'], theme: ['1.0.0'], angular: ['1.0.0'], element: ['1.0.0'] })).toEqual([]);
+    expect(toPublish('1.0.0', { core: ['1.0.0'], dom: [], theme: ['0.9.0'], angular: [] })).toEqual(['dom', 'theme', 'angular', 'element', 'react']);
+    expect(toPublish('1.0.0', { core: ['1.0.0'], dom: ['1.0.0'], theme: ['1.0.0'], angular: ['1.0.0'], element: ['1.0.0'], react: ['1.0.0'] })).toEqual([]);
   });
 
   it('the workflow publishes on a v* tag over OIDC, runs the gates first, stores no token', () => {

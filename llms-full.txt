@@ -342,6 +342,169 @@ made with `definePart` from `@dzgrid/dom`.
 
 ---
 
+<!-- https://plinthworks.github.io/dzgrid/getting-started/react/ -->
+
+# React
+
+`@dzgrid/react` puts the grid of `@dzgrid/dom` in a React tree: one component, `<DzGrid>`, whose props are the
+grid's settings and whose `on…` props are its events. Cells, headers, tooltips and editors can be React components:
+they render through portals, so your providers (theme, router, store) reach them. React 18 and 19.
+
+## Install
+
+```sh
+npm install @dzgrid/core @dzgrid/dom @dzgrid/theme @dzgrid/react
+```
+
+## A first grid
+
+`<DzGrid>` draws into a `<div>` in `display: contents`: size the grid itself, `.dzg { block-size: … }`, or give the
+`<div>` a `className` and style its `.dzg`.
+
+```tsx
+
+type Moon = { id: string; name: string; found: string; radius: number };
+
+const COLUMNS: ColumnOrGroup<Moon>[] = [
+  { id: 'name', header: 'Moon', flex: 1 },
+  { id: 'found', header: 'Found', type: 'day' },
+  { id: 'radius', header: 'Radius (km)', type: 'number' },
+];
+
+export function Moons({ moons }: { moons: Moon[] }) {
+  return (
+    <DzGrid
+      rows={moons}
+      columns={COLUMNS}
+      getRowId={(m) => m.id}
+      messages={EN}
+      locale="en-GB"
+      density="compact"
+      label="Moons"
+      onCellClicked={(e) => console.log(e.column, e.row.key)}
+    />
+  );
+}
+```
+
+> The grid compares each prop with the one it was given last. Keep `columns`, `rowClass` and other arrays, objects and
+> functions stable — a module constant, `useMemo`, `useCallback` — or each render sends them again. `getRowId`,
+> `features` and the other settings read once (`pagination`, `operations`…) may be written inline: a new value later
+> is ignored. To change one of those, give `<DzGrid>` a new `key`.
+
+## Events
+
+Every grid event is a prop named `on` and the event's type: `onSortChanged`, `onSelectionChanged`,
+`onCellEdited`… `onProblems` receives the problems the grid reports (a bad column, a refused value);
+`onGridEvent` hears them all. The handler called is always the latest render's.
+
+## Cells and editors as components
+
+A component receives one prop, `cell`: the cell's context (`value`, `text`, `row`, `key`, `column`…), plus
+`emit(name, detail?)` to send a `cellAction`. Put it in a column's `ui.cell` directly, or register it with
+`reactPart(slot, Component)` and name it.
+
+```tsx
+
+type Moon = { id: string; name: string; radius: number; visited: boolean };
+
+function Visited({ cell }: DzPartProps<'cell'>) {
+  return (
+    <button type="button" onClick={() => cell.emit('visit')}>
+      {cell.value ? 'Visited' : 'Plan a visit'}
+    </button>
+  );
+}
+
+function RadiusEditor({ cell }: DzPartProps<'editor'>) {
+  const input = useRef<HTMLInputElement>(null);
+  cell.reads(() => ({ text: input.current!.value }));
+  cell.focuses(() => (input.current!.focus(), true));
+  return <input ref={input} defaultValue={cell.text} inputMode="numeric" aria-label="Radius" />;
+}
+
+const COLUMNS: DzColumns<Moon> = [
+  { id: 'name', header: 'Moon', flex: 1 },
+  { id: 'radius', header: 'Radius (km)', type: 'number', editable: true, edit: { editor: 'radius' } },
+  { id: 'visited', header: 'Visited', type: 'boolean', ui: { cell: Visited } },
+];
+const PARTS = { radius: reactPart('editor', RadiusEditor) };
+const FEATURES = [edit<Moon>(), editors()];
+const MESSAGES = { ...EN, text: { ...EN.text, ...EN_EDIT.text, ...EN_EDITORS.text } };
+
+export function Moons({ moons }: { moons: Moon[] }) {
+  return (
+    <DzGrid
+      rows={moons}
+      columns={COLUMNS}
+      getRowId={(m) => m.id}
+      messages={MESSAGES}
+      parts={PARTS}
+      features={FEATURES}
+      onCellAction={(e) => console.log(e.name, e.key)}
+      onCellEdited={(e) => console.log(e.column, e.value)}
+    />
+  );
+}
+```
+
+An editor gives what Enter, Tab and a click elsewhere keep with `cell.reads(fn)`, and takes the focus with
+`cell.focuses(fn)` (without it, its first field does). A component that throws empties its own cells only; the
+error is reported, the grid and the page stay.
+
+## Values the app holds
+
+`quick`, `filter`, `advancedFilter`, `selected`, `expanded` and `groupBy` are left to the grid until you set them.
+Set, each new value is written to the grid, and the user's changes come back through the matching event — hold the
+value in state and you have a controlled grid:
+
+```tsx
+
+type Moon = { id: string; name: string };
+const COLUMNS: ColumnOrGroup<Moon>[] = [{ id: 'name', header: 'Moon', flex: 1 }];
+
+export function SearchableMoons({ moons }: { moons: Moon[] }) {
+  const [quick, setQuick] = useState('');
+  return (
+    <>
+      <input value={quick} onChange={(e) => setQuick(e.target.value)} aria-label="Search the moons" />
+      <DzGrid rows={moons} columns={COLUMNS} getRowId={(m) => m.id} messages={EN} quick={quick} onQuickChanged={(e) => setQuick(e.text)} />
+    </>
+  );
+}
+```
+
+## The handle
+
+A `ref` on `<DzGrid>` gives its handle: `dispatch`, `focusCell`, `ensureVisible`, `reload`, `applyTransaction`,
+`clearFilters`, and each feature's API (`edit()`, `batch()`, `range()`, `grouping()`…). Inside a part,
+`useDzGrid()` gives the same handle; `onGridReady` receives it once the grid is made.
+
+```tsx
+
+type Moon = { id: string; name: string };
+const COLUMNS: ColumnOrGroup<Moon>[] = [{ id: 'name', header: 'Moon', flex: 1 }];
+
+export function Moons({ moons }: { moons: Moon[] }) {
+  const grid = useRef<DzGridHandle<Moon>>(null);
+  const add = () => grid.current?.applyTransaction({ add: [{ id: crypto.randomUUID(), name: 'New moon' }] });
+  return (
+    <>
+      <button type="button" onClick={add}>{'Add a moon'}</button>
+      <DzGrid ref={grid} rows={moons} columns={COLUMNS} getRowId={(m) => m.id} messages={EN} />
+    </>
+  );
+}
+```
+
+## On a server
+
+Importing `@dzgrid/react` touches no `document`. Rendered on a server (Next.js, Remix…), `<DzGrid>` gives its empty
+`<div>`; the grid is made in the browser. In the Next.js app router, a file that renders it starts with
+`'use client'`.
+
+---
+
 <!-- https://plinthworks.github.io/dzgrid/getting-started/web-component/ -->
 
 # Web Component

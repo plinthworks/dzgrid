@@ -340,6 +340,9 @@
       ],
       "@dzgrid/angular": [
         "./packages/angular/src/index.ts"
+      ],
+      "@dzgrid/react": [
+        "./packages/react/src/index.ts"
       ]
     }
   },
@@ -353,6 +356,7 @@
     "**/dist/**",
     "**/node_modules/**",
     "packages/dom/test/browser/**",
-    "packages/element/test/browser/**"
+    "packages/element/test/browser/**",
+    "packages/react/test/browser/**"
   ]
 }

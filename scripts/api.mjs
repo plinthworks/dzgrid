@@ -33,7 +33,7 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-export const PACKAGES = ['core', 'dom', 'theme', 'angular', 'element'];
+export const PACKAGES = ['core', 'dom', 'theme', 'angular', 'element', 'react'];
 /** What npm receives: a package's dist/, or the package folder itself for `@dzgrid/theme` (published as written). */
 export const publishedDir = (name, from = null) => (from ? join(from, name) : name === 'theme' ? join(root, 'packages', name) : join(root, 'packages', name, 'dist'));
 export const baselineFile = (name) => join(root, 'api', `dzgrid-${name}.api.txt`);

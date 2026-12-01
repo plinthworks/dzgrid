@@ -8,6 +8,7 @@ Only the names written in these pages exist; do not borrow option names from oth
 
 - [TypeScript](https://plinthworks.github.io/dzgrid/getting-started/typescript/): Draw a first grid with createGrid from @dzgrid/dom, in any page and with no framework: install, a first grid, features and their texts, events, updates.
 - [Angular](https://plinthworks.github.io/dzgrid/getting-started/angular/): The <dz-grid> component from @dzgrid/angular, for Angular 19 to 22: install, a first grid, inputs and two-way models, app-wide defaults, the controller, parts as components.
+- [React](https://plinthworks.github.io/dzgrid/getting-started/react/): @dzgrid/react for React 18 and 19: install, a first grid, events, cells and editors as React components, values the app holds, the handle.
 - [Web Component](https://plinthworks.github.io/dzgrid/getting-started/web-component/): The <dz-grid> element from @dzgrid/element, for plain HTML, a CMS or any framework that writes a tag: install, a first grid, properties, attributes, dzg-* events.
 
 ## Guides

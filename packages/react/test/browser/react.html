@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DzGrid browser suite: React</title>
+<link rel="stylesheet" href="/packages/theme/dzgrid.css">
+<link rel="stylesheet" href="/packages/theme/edit.css">
+<style>
+  body { margin: 16px; font: 14px system-ui, sans-serif; background: var(--tz-bg); color: var(--tz-fg); color-scheme: var(--tz-color-scheme, light dark); }
+  main { inline-size: min(900px, 100%); }
+  [data-dzg-react] > .dzg { block-size: 360px; }
+  .badge { font: inherit; padding: 0 6px; border-radius: 8px; border: 1px solid currentColor; background: none; color: inherit; }
+</style>
+</head>
+<body>
+<main><h1>DzGrid + React</h1><div id="root"></div></main>
+<script>
+  // The bundle for the React version asked (?react=18 or 19), made by scripts/browser-react.mjs.
+  const v = new URLSearchParams(location.search).get('react') ?? '19';
+  const s = document.createElement('script');
+  s.type = 'module';
+  s.src = `/node_modules/.cache/dzgrid-react/app-${v}.js`;
+  document.body.append(s);
+</script>
+</body>
+</html>

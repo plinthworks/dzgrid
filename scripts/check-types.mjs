@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 /** The packages with declarations (`@dzgrid/theme` ships stylesheets only). */
-const PACKAGES = ['core', 'dom', 'angular', 'element'];
+const PACKAGES = ['core', 'dom', 'angular', 'element', 'react'];
 
 export function check() {
   const files = [];

@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Step 25 (the Phase 3 close, owner Q4): 0.1.0 prepared, never published. Phase 4 step 13: 0.2.0 prepared,
-// not published. Phase 5 step 13 (the close): 0.3.0 prepared, not published. 2026-10-28: 1.0.0, the first npm release (the owner publishes); the Phase 6 close: 1.1.0, a minor (additive over 1.0.0); 2026-11-02: 1.2.0, a minor (additive over 1.1.0); 1.3.0, a minor (additive over 1.2.0); 2026-11-04: 1.4.0, a minor (additive over 1.3.0); 2026-11-05: 1.5.0, a minor (additive over 1.4.0); 2026-11-06: 1.6.0, a minor (additive over 1.5.0); 2026-11-07: 1.7.0, a minor (additive over 1.6.0); 2026-11-09: 1.8.0, a minor (additive over 1.7.0), a fifth package (`@dzgrid/element`); 1.9.0, a minor (additive over 1.8.0); 2026-11-10: 1.10.0, a minor (additive over 1.9.0); 1.11.0, a minor (additive over 1.10.0); 2026-11-13: 1.12.0, a minor (additive over 1.11.0); 2026-11-15: 1.13.0, a minor (the columns panel's look, a narrow header's title); 2026-11-19: 1.14.0, a minor (additive over 1.13.0); 2026-11-21: 1.15.0, a minor (additive over 1.14.0); 2026-11-21: 1.16.0, a minor (additive over 1.15.0); 2026-11-26: 1.17.0, a minor (additive over 1.16.0). The packages carry one version, their @dzgrid peers follow it, and every manifest
+// not published. Phase 5 step 13 (the close): 0.3.0 prepared, not published. 2026-10-28: 1.0.0, the first npm release (the owner publishes); the Phase 6 close: 1.1.0, a minor (additive over 1.0.0); 2026-11-02: 1.2.0, a minor (additive over 1.1.0); 1.3.0, a minor (additive over 1.2.0); 2026-11-04: 1.4.0, a minor (additive over 1.3.0); 2026-11-05: 1.5.0, a minor (additive over 1.4.0); 2026-11-06: 1.6.0, a minor (additive over 1.5.0); 2026-11-07: 1.7.0, a minor (additive over 1.6.0); 2026-11-09: 1.8.0, a minor (additive over 1.7.0), a fifth package (`@dzgrid/element`); 1.9.0, a minor (additive over 1.8.0); 2026-11-10: 1.10.0, a minor (additive over 1.9.0); 1.11.0, a minor (additive over 1.10.0); 2026-11-13: 1.12.0, a minor (additive over 1.11.0); 2026-11-15: 1.13.0, a minor (the columns panel's look, a narrow header's title); 2026-11-19: 1.14.0, a minor (additive over 1.13.0); 2026-11-21: 1.15.0, a minor (additive over 1.14.0); 2026-11-21: 1.16.0, a minor (additive over 1.15.0); 2026-11-26: 1.17.0, a minor (additive over 1.16.0); 2026-12-01: 1.17.1, a patch; 1.18.0, a minor (additive over 1.17.1), a sixth package (`@dzgrid/react`). The packages carry one version, their @dzgrid peers follow it, and every manifest
 // that ships says where its source is.
 import { describe, it, expect } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -10,17 +10,17 @@ import { mapProblems, publishProblems, repositoryProblems } from '../manifest.mj
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const pkg = (name: string) => JSON.parse(readFileSync(`${ROOT}packages/${name}/package.json`, 'utf8'));
-const NAMES = ['core', 'dom', 'angular', 'theme', 'element'];
+const NAMES = ['core', 'dom', 'angular', 'theme', 'element', 'react'];
 
-describe('1.17.1, the five packages', () => {
-  it('share one version, 1.17.1', () => {
-    expect(NAMES.map((n) => pkg(n).version)).toEqual(['1.17.1', '1.17.1', '1.17.1', '1.17.1', '1.17.1']);
+describe('1.18.0, the six packages', () => {
+  it('share one version, 1.18.0', () => {
+    expect(NAMES.map((n) => pkg(n).version)).toEqual(['1.18.0', '1.18.0', '1.18.0', '1.18.0', '1.18.0', '1.18.0']);
   });
 
-  it('name their @dzgrid peers at that version (build.mjs pins them to exactly 1.17.1, owner 2026-12-01)', () => {
+  it('name their @dzgrid peers at that version (build.mjs pins them to exactly 1.18.0, owner 2026-12-01)', () => {
     for (const n of NAMES) {
       for (const [dep, range] of Object.entries((pkg(n).peerDependencies ?? {}) as Record<string, string>)) {
-        if (dep.startsWith('@dzgrid/')) expect(range, `${n} → ${dep}`).toBe('1.17.1');
+        if (dep.startsWith('@dzgrid/')) expect(range, `${n} → ${dep}`).toBe('1.18.0');
       }
     }
   });
@@ -36,7 +36,8 @@ describe('1.17.1, the five packages', () => {
   });
 
   it('the Angular package states its own version', () => {
-    expect(readFileSync(`${ROOT}packages/angular/src/version.ts`, 'utf8')).toContain("DZGRID_ANGULAR_VERSION = '1.17.1'");
+    expect(readFileSync(`${ROOT}packages/angular/src/version.ts`, 'utf8')).toContain("DZGRID_ANGULAR_VERSION = '1.18.0'");
+    expect(readFileSync(`${ROOT}packages/react/src/version.ts`, 'utf8')).toContain("DZGRID_REACT_VERSION = '1.18.0'");
   });
 
   it('export the Phase 4 subpaths (tree, lazy children, master/detail and their texts)', () => {

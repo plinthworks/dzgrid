@@ -154,6 +154,8 @@ export default defineConfig({
       },
       // `<dz-grid>` (Phase 11 L7): the DOM layer's aliases, the element's own sources.
       { resolve: { alias: { ...domAlias, '@dzgrid/element': fileURLToPath(new URL('./packages/element/src/index.ts', import.meta.url)) } }, test: { name: 'element', globals: true, environment: 'jsdom', include: ['packages/element/test/**/*.test.ts'] } },
+      // `@dzgrid/react` (1.18.0, react.md): React 19 in jsdom; React 18 is checked bundled in real browsers (test:react).
+      { resolve: { alias: { ...domAlias, '@dzgrid/react': fileURLToPath(new URL('./packages/react/src/index.ts', import.meta.url)) } }, test: { name: 'react', globals: true, environment: 'jsdom', setupFiles: ['packages/react/test/setup.ts'], include: ['packages/react/test/**/*.test.ts'] } },
       { test: { name: 'theme', globals: true, environment: 'node', include: ['packages/theme/test/**/*.test.ts'] } },
       { test: { name: 'tools', globals: true, environment: 'node', include: ['spikes/test/**/*.test.ts', 'scripts/test/**/*.test.ts', 'perf/test/**/*.test.ts', 'website/test/**/*.test.ts'] } },
     ],

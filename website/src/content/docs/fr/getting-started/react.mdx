@@ -1,0 +1,187 @@
+---
+title: "React"
+description: "@dzgrid/react pour React 18 et 19 : installation, première grille, événements, cellules et éditeurs en composants React, valeurs tenues par l’application, le handle."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`@dzgrid/react` met la grille de `@dzgrid/dom` dans un arbre React : un composant, `<DzGrid>`, dont les props sont
+les réglages de la grille et les props `on…` ses événements. Cellules, en-têtes, infobulles et éditeurs peuvent être
+des composants React : ils sont rendus par des portails, donc vos providers (thème, routeur, store) les atteignent.
+React 18 et 19.
+
+## Installer
+
+```sh
+npm install @dzgrid/core @dzgrid/dom @dzgrid/theme @dzgrid/react
+```
+
+## Une première grille
+
+`<DzGrid>` dessine dans une `<div>` en `display: contents` : dimensionnez la grille elle-même,
+`.dzg { block-size: … }`, ou donnez une `className` à la `<div>` et stylez son `.dzg`.
+
+```tsx
+import { DzGrid } from '@dzgrid/react';
+import type { ColumnOrGroup } from '@dzgrid/core';
+import { FR } from '@dzgrid/dom/locales/fr';
+import '@dzgrid/theme/dzgrid.css';
+
+type Moon = { id: string; name: string; found: string; radius: number };
+
+const COLUMNS: ColumnOrGroup<Moon>[] = [
+  { id: 'name', header: 'Lune', flex: 1 },
+  { id: 'found', header: 'Découverte', type: 'day' },
+  { id: 'radius', header: 'Rayon (km)', type: 'number' },
+];
+
+export function Moons({ moons }: { moons: Moon[] }) {
+  return (
+    <DzGrid
+      rows={moons}
+      columns={COLUMNS}
+      getRowId={(m) => m.id}
+      messages={FR}
+      locale="fr-FR"
+      density="compact"
+      label="Lunes"
+      onCellClicked={(e) => console.log(e.column, e.row.key)}
+    />
+  );
+}
+```
+
+<Aside type="tip">
+La grille compare chaque prop à la dernière reçue. Gardez stables `columns`, `rowClass` et les autres tableaux,
+objets et fonctions — une constante de module, `useMemo`, `useCallback` —, sinon chaque rendu les renvoie.
+`getRowId`, `features` et les autres réglages lus une seule fois (`pagination`, `operations`…) peuvent s’écrire en
+ligne : une nouvelle valeur ensuite est ignorée. Pour en changer, donnez une nouvelle `key` à `<DzGrid>`.
+</Aside>
+
+## Événements
+
+Chaque événement de la grille est une prop nommée `on` suivi du type de l’événement : `onSortChanged`,
+`onSelectionChanged`, `onCellEdited`… `onProblems` reçoit les problèmes signalés par la grille (une colonne mal
+écrite, une valeur refusée) ; `onGridEvent` les entend tous. Le gestionnaire appelé est toujours celui du dernier
+rendu.
+
+## Cellules et éditeurs en composants
+
+Un composant reçoit une seule prop, `cell` : le contexte de la cellule (`value`, `text`, `row`, `key`, `column`…),
+plus `emit(name, detail?)` pour envoyer un `cellAction`. Mettez-le directement dans le `ui.cell` d’une colonne, ou
+enregistrez-le avec `reactPart(slot, Component)` et nommez-le.
+
+```tsx
+import { DzGrid, reactPart, type DzColumns, type DzPartProps } from '@dzgrid/react';
+import { edit } from '@dzgrid/dom/edit';
+import { editors } from '@dzgrid/dom/editors';
+import { FR } from '@dzgrid/dom/locales/fr';
+import { FR_EDIT } from '@dzgrid/dom/locales/fr-edit';
+import { FR_EDITORS } from '@dzgrid/dom/locales/fr-editors';
+import { useRef } from 'react';
+
+type Moon = { id: string; name: string; radius: number; visited: boolean };
+
+function Visited({ cell }: DzPartProps<'cell'>) {
+  return (
+    <button type="button" onClick={() => cell.emit('visit')}>
+      {cell.value ? 'Visitée' : 'Prévoir une visite'}
+    </button>
+  );
+}
+
+function RadiusEditor({ cell }: DzPartProps<'editor'>) {
+  const input = useRef<HTMLInputElement>(null);
+  cell.reads(() => ({ text: input.current!.value }));
+  cell.focuses(() => (input.current!.focus(), true));
+  return <input ref={input} defaultValue={cell.text} inputMode="numeric" aria-label="Rayon" />;
+}
+
+const COLUMNS: DzColumns<Moon> = [
+  { id: 'name', header: 'Lune', flex: 1 },
+  { id: 'radius', header: 'Rayon (km)', type: 'number', editable: true, edit: { editor: 'radius' } },
+  { id: 'visited', header: 'Visitée', type: 'boolean', ui: { cell: Visited } },
+];
+const PARTS = { radius: reactPart('editor', RadiusEditor) };
+const FEATURES = [edit<Moon>(), editors()];
+const MESSAGES = { ...FR, text: { ...FR.text, ...FR_EDIT.text, ...FR_EDITORS.text } };
+
+export function Moons({ moons }: { moons: Moon[] }) {
+  return (
+    <DzGrid
+      rows={moons}
+      columns={COLUMNS}
+      getRowId={(m) => m.id}
+      messages={MESSAGES}
+      parts={PARTS}
+      features={FEATURES}
+      onCellAction={(e) => console.log(e.name, e.key)}
+      onCellEdited={(e) => console.log(e.column, e.value)}
+    />
+  );
+}
+```
+
+Un éditeur donne ce que gardent Entrée, Tab et un clic ailleurs avec `cell.reads(fn)`, et prend le focus avec
+`cell.focuses(fn)` (sans lui, son premier champ le prend). Un composant qui lève une erreur ne vide que ses propres
+cellules ; l’erreur est signalée, la grille et la page restent.
+
+## Valeurs tenues par l’application
+
+`quick`, `filter`, `advancedFilter`, `selected`, `expanded` et `groupBy` sont laissés à la grille tant que vous ne
+les donnez pas. Donnés, chaque nouvelle valeur est écrite dans la grille, et les changements de l’utilisateur
+reviennent par l’événement correspondant — gardez la valeur dans un état et la grille est contrôlée :
+
+```tsx
+import { DzGrid } from '@dzgrid/react';
+import type { ColumnOrGroup } from '@dzgrid/core';
+import { FR } from '@dzgrid/dom/locales/fr';
+import { useState } from 'react';
+
+type Moon = { id: string; name: string };
+const COLUMNS: ColumnOrGroup<Moon>[] = [{ id: 'name', header: 'Lune', flex: 1 }];
+
+export function SearchableMoons({ moons }: { moons: Moon[] }) {
+  const [quick, setQuick] = useState('');
+  return (
+    <>
+      <input value={quick} onChange={(e) => setQuick(e.target.value)} aria-label="Chercher une lune" />
+      <DzGrid rows={moons} columns={COLUMNS} getRowId={(m) => m.id} messages={FR} quick={quick} onQuickChanged={(e) => setQuick(e.text)} />
+    </>
+  );
+}
+```
+
+## Le handle
+
+Une `ref` sur `<DzGrid>` donne son handle : `dispatch`, `focusCell`, `ensureVisible`, `reload`,
+`applyTransaction`, `clearFilters`, et l’API de chaque fonctionnalité (`edit()`, `batch()`, `range()`,
+`grouping()`…). Dans une part, `useDzGrid()` donne le même handle ; `onGridReady` le reçoit une fois la grille
+créée.
+
+```tsx
+import { DzGrid, DzGridHandle } from '@dzgrid/react';
+import type { ColumnOrGroup } from '@dzgrid/core';
+import { FR } from '@dzgrid/dom/locales/fr';
+import { useRef } from 'react';
+
+type Moon = { id: string; name: string };
+const COLUMNS: ColumnOrGroup<Moon>[] = [{ id: 'name', header: 'Lune', flex: 1 }];
+
+export function Moons({ moons }: { moons: Moon[] }) {
+  const grid = useRef<DzGridHandle<Moon>>(null);
+  const add = () => grid.current?.applyTransaction({ add: [{ id: crypto.randomUUID(), name: 'Nouvelle lune' }] });
+  return (
+    <>
+      <button type="button" onClick={add}>{'Ajouter une lune'}</button>
+      <DzGrid ref={grid} rows={moons} columns={COLUMNS} getRowId={(m) => m.id} messages={FR} />
+    </>
+  );
+}
+```
+
+## Sur un serveur
+
+Importer `@dzgrid/react` ne touche à aucun `document`. Rendu sur un serveur (Next.js, Remix…), `<DzGrid>` donne sa
+`<div>` vide ; la grille est créée dans le navigateur. Avec l’app router de Next.js, un fichier qui l’affiche
+commence par `'use client'`.

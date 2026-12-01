@@ -1,0 +1,240 @@
+---
+title: "@dzgrid/react"
+description: "DzGrid for React 18 and 19: one component, its props and on* events, cells and editors as React components, no design system."
+tableOfContents:
+  maxHeadingLevel: 2
+---
+
+Every public name of `@dzgrid/react`, entry by entry, with its declaration as the published types give it. Made from [`api/dzgrid-react.api.txt`](https://github.com/plinthworks/dzgrid/blob/main/api/dzgrid-react.api.txt), the surface a test keeps from shrinking between versions; the guides and the option pages say what each name does.
+
+## `@dzgrid/react`
+
+### DZGRID_REACT_VERSION
+
+```ts
+export declare const DZGRID_REACT_VERSION = "1.17.1";
+```
+
+### DzColumnDef
+
+```ts
+export type DzColumnDef<T, V = unknown> = Omit<ColumnDef<T, V>, 'ui'> & {
+    readonly ui?: DzColumnUi<T, V>;
+};
+```
+
+### DzColumnGroup
+
+```ts
+export type DzColumnGroup<T> = Omit<ColumnGroupDef<T>, 'children'> & {
+    readonly children: readonly DzColumnOrGroup<T>[];
+};
+```
+
+### DzColumnOrGroup
+
+```ts
+export type DzColumnOrGroup<T> = DzColumnDef<T, any> | DzColumnGroup<T>;
+```
+
+### DzColumnUi
+
+```ts
+export type DzColumnUi<T, V = unknown> = Omit<NonNullable<ColumnDef<T, V>['ui']>, 'cell' | 'header' | 'tooltip'> & {
+    readonly cell?: string | DzPartComponent<'cell'>;
+    readonly header?: string | DzPartComponent<'header'>;
+    readonly tooltip?: string | DzPartComponent<'tooltip'>;
+};
+```
+
+### DzColumns
+
+```ts
+export type DzColumns<T> = readonly DzColumnOrGroup<T>[];
+```
+
+### DzGrid
+
+```ts
+export declare const DzGrid: <T>(props: DzGridProps<T> & {
+    readonly ref?: Ref<DzGridHandle<T>>;
+}) => ReactNode;
+```
+
+### DzGridConfig
+
+```ts
+export interface DzGridConfig {
+    readonly messages?: GridMessages;
+    readonly parts?: Readonly<Record<string, SlotPart>>;
+    readonly defaults?: DzGridDefaults;
+    readonly env?: GridEnv;
+}
+```
+
+### DzGridDefaults
+
+```ts
+export type DzGridDefaults = Pick<GridSettings<unknown>, 'locale' | 'timeZone' | 'direction' | 'density' | 'rowHeight' | 'numerals' | 'features'>;
+```
+
+### DzGridEventProps
+
+```ts
+export type DzGridEventProps<T> = {
+    readonly [K in Exclude<GridEvent<T>['type'], 'problems'> as `on${Capitalize<K>}`]?: (e: Ev<T, K>) => void;
+};
+```
+
+### DzGridHandle
+
+```ts
+export declare class DzGridHandle<T = unknown> {
+    #private;
+    _attach(k: GridKernel<T, RowModel<T>> | null, g?: GridInstance<T, RowModel<T>> | null, features?: readonly GridFeature[]): void;
+    get ready(): boolean;
+    kernel(): GridKernel<T, RowModel<T>> | null;
+    grid(): GridInstance<T, RowModel<T>> | null;
+    dispatch(cmd: GridCommand): GridCommandResult;
+    focusCell(row: RowKey, column: string): void;
+    ensureVisible(row: RowKey, column?: string): void;
+    ensureColumnVisible(column: string): void;
+    refresh(o?: {
+        readonly purge?: boolean;
+    }): void;
+    reload(): void;
+    applyTransaction(tx: RowTransaction<T>): TransactionResult | null;
+    applyTransactionAsync(tx: RowTransaction<T>, done?: (r: TransactionResult) => void): void;
+    announce(text: string): void;
+    openFilter(column: string): boolean;
+    closeFilter(): void;
+    clearFilters(): boolean;
+    resetState(): Problem[] | null;
+    edit(): EditApi<T> | null;
+    batch(): EditBatchApi<T> | null;
+    range(): RangeApi | null;
+    fill(): FillApi | null;
+    grouping(): GroupingApi | null;
+    rowDrag(): RowDragApi | null;
+    use<A>(feature: {
+        api(grid: GridInstance<T, RowModel<T>>): A | null;
+    }): A | null;
+    _by<A>(id: string): A | null;
+}
+```
+
+### DzGridProps
+
+```ts
+export type DzGridProps<T> = DzGridSettingsProps<T> & DzGridEventProps<T> & {
+    readonly quick?: string;
+    readonly filter?: FilterModel;
+    readonly advancedFilter?: FilterExpression | null;
+    readonly selected?: SelectionState;
+    readonly expanded?: ReadonlySet<RowKey>;
+    readonly groupBy?: readonly string[];
+    readonly state?: GridState | null;
+    readonly pinnedRows?: {
+        readonly top?: readonly T[];
+        readonly bottom?: readonly T[];
+    };
+    readonly save?: SaveHandler<T>;
+    readonly floatingFilters?: boolean;
+    readonly nested?: SlotContext['detail'];
+    readonly nestedArrows?: 'rows';
+    readonly nestedInlineScroll?: 'master';
+    readonly onAdvancedFilterChange?: (expr: FilterExpression | null) => void;
+    readonly onExpandedChange?: (open: ReadonlySet<RowKey>) => void;
+    readonly onProblems?: (problems: readonly Problem[]) => void;
+    readonly onGridEvent?: (e: GridEvent<T>) => void;
+    readonly onGridReady?: (handle: DzGridHandle<T>) => void;
+    readonly id?: string;
+    readonly className?: string;
+    readonly style?: CSSProperties;
+};
+```
+
+### DzGridProvider
+
+```ts
+export declare function DzGridProvider(props: DzGridConfig & {
+    readonly children?: ReactNode;
+}): ReactNode;
+```
+
+### DzGridSettingsProps
+
+```ts
+export type DzGridSettingsProps<T> = Omit<Partial<S<T>>, 'onEvent' | 'columns' | 'getRowId' | 'messages'> & {
+    readonly columns: S<T>['columns'] | DzColumns<T>;
+    readonly getRowId: (row: T) => RowIdInput;
+    readonly messages?: GridMessages;
+};
+```
+
+### DzPartComponent
+
+```ts
+export type DzPartComponent<S extends WiredSlot = 'cell'> = ComponentType<DzPartProps<S>>;
+```
+
+### DzPartContext
+
+```ts
+export type DzPartContext<S extends WiredSlot = 'cell'> = SlotContext[S] & {
+    emit(name: string, detail?: unknown): void;
+    focuses(fn: () => boolean): void;
+} & (S extends 'editor' ? {
+    reads(fn: () => CellInput | undefined): void;
+} : unknown);
+```
+
+### DzPartProps
+
+```ts
+export interface DzPartProps<S extends WiredSlot = 'cell'> {
+    readonly cell: DzPartContext<S>;
+}
+```
+
+### WiredSlot
+
+```ts
+export type WiredSlot = keyof SlotContext;
+```
+
+### expandedIds
+
+```ts
+export declare function expandedIds<T>(handle: HasKernel<T>): string[] | null;
+```
+
+### reactPart
+
+```ts
+export declare function reactPart<S extends WiredSlot>(slot: S, component: DzPartComponent<S>): SlotPart<S>;
+```
+
+### selectedIds
+
+```ts
+export declare function selectedIds<T>(handle: HasKernel<T>): {
+    readonly mode: 'include' | 'exclude';
+    readonly ids: string[];
+    readonly query: Query;
+} | null;
+```
+
+### uiData
+
+```ts
+export declare function uiData<D = Readonly<Record<string, unknown>>>(c: {
+    readonly column: ResolvedColumn<any>;
+}): D | undefined;
+```
+
+### useDzGrid
+
+```ts
+export declare function useDzGrid<T = unknown>(): DzGridHandle<T> | null;
+```

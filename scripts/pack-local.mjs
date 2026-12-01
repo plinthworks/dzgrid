@@ -34,7 +34,7 @@ const main = () => {
   mkdirSync(tmp);
   const base = JSON.parse(readFileSync(join(root, 'packages/core/package.json'), 'utf8')).version;
   const version = localVersion(base);
-  const sources = { core: 'packages/core/dist', dom: 'packages/dom/dist', angular: 'packages/angular/dist', element: 'packages/element/dist', theme: 'packages/theme' };
+  const sources = { core: 'packages/core/dist', dom: 'packages/dom/dist', angular: 'packages/angular/dist', element: 'packages/element/dist', react: 'packages/react/dist', theme: 'packages/theme' };
   for (const [name, from] of Object.entries(sources)) {
     const dir = join(stage, name);
     // The theme's folder as npm would pack it (its `files`), without its tests.

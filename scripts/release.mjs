@@ -22,10 +22,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Dependencies before dependents. */
-export const ORDER = ['core', 'dom', 'theme', 'angular', 'element'];
+export const ORDER = ['core', 'dom', 'theme', 'angular', 'element', 'react'];
 
 /** Where each package is published from: the build output, the theme from its own folder (its `files`). */
-export const FOLDERS = { core: 'packages/core/dist', dom: 'packages/dom/dist', theme: 'packages/theme', angular: 'packages/angular/dist', element: 'packages/element/dist' };
+export const FOLDERS = { core: 'packages/core/dist', dom: 'packages/dom/dist', theme: 'packages/theme', angular: 'packages/angular/dist', element: 'packages/element/dist', react: 'packages/react/dist' };
 
 /**
  * Problems with a release, as sentences; empty when it can go. `manifests`: `{ '@dzgrid/core': manifest, … }` as

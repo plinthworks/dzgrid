@@ -5,6 +5,27 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.18.0] - 2026-12-01
+
+A minor: a sixth package, **`@dzgrid/react`** (owner 2026-12-01, « A puis B »). Additive: nothing removed or changed in
+the five others. It also carries 1.17.1's fixes (1.17.1 was prepared, then shipped inside 1.18.0).
+
+### Added
+- **`@dzgrid/react`, DzGrid for React 18 and 19** (react.md): `<DzGrid>` takes every `createGrid` setting as a prop
+  (the live ones sent by identity, those read once taken at creation — `getRowId` may be written inline), every grid
+  event as `on<Type>` (`onCellClicked`, `onSelectionChanged`…, `onProblems`, `onGridEvent`), the latest render's
+  handler always. Cells, headers, tooltips and editors as React components (`ui: { cell: Component }` or
+  `reactPart(slot, Component)`): rendered through portals, the app's contexts reach them, a pooled cell keeps its
+  instance, a scroll or a key renders them at once (`flushSync`); one prop, `cell`, with `emit`, `reads` (an editor's
+  value) and `focuses`; a component that throws empties its own cells only and is reported. `quick`, `filter`,
+  `advancedFilter`, `selected`, `expanded`, `groupBy` held by the app (written as the host, no echo, the user's changes
+  back by their events, `onAdvancedFilterChange`, `onExpandedChange`); `state`, `pinnedRows`, `save`,
+  `floatingFilters`; `nested` for a grid in a detail panel. The handle (`ref`, `onGridReady`, `useDzGrid()`): the
+  Angular controller's methods. `DzGridProvider` for messages, parts, defaults. Strict mode, server rendering (an
+  empty `<div>`). Size: 4 435 B gz over `@dzgrid/dom` (line 4 900). Checked in jsdom (React 19) and in Chrome,
+  Firefox and WebKit with React 18.3 and 19.3 (`npm run test:react`).
+- The site: « Getting started » › React, in English and French; the API reference of `@dzgrid/react`.
+
 ## [1.17.1] - 2026-12-01
 
 A patch: the second pass of the code audit (owner 2026-12-01, « corrige les 4 »). Nothing added to the API, every

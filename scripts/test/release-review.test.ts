@@ -12,10 +12,10 @@ import { pinPeers, peerProblems } from '../manifest.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const pkg = (name: string) => JSON.parse(readFileSync(`${ROOT}packages/${name}/package.json`, 'utf8'));
-const NAMES = ['core', 'dom', 'angular', 'theme', 'element'];
+const NAMES = ['core', 'dom', 'angular', 'theme', 'element', 'react'];
 const VERSIONS = Object.fromEntries(NAMES.map((n) => [pkg(n).name, pkg(n).version]));
 
-describe('1.17.1 as npm would receive it', () => {
+describe('1.18.0 as npm would receive it', () => {
   it('each manifest, once pinned as build.mjs does, has its @dzgrid peers on exactly its own version (owner 2026-12-01)', () => {
     for (const n of NAMES) {
       const pinned = pinPeers(pkg(n), VERSIONS);
@@ -71,15 +71,17 @@ describe('1.17.1 as npm would receive it', () => {
   // After `npm run pack:local`: the tarballs carry no test source, sandbox, capture or measure result, and each
   // non-theme package declares no side effects.
   const packed = `${ROOT}packed`;
-  /** The packs' version: 1.17.1 (`npm run pack:release`), or a local one (`npm run pack:local`, app-feedback 15: `1.17.2-local.<stamp>`). */
-  const V = existsSync(packed) ? (readdirSync(packed).find((f) => f.startsWith('dzgrid-core-'))?.slice(12, -4) ?? '1.17.1') : '1.17.1';
-  const local = V !== '1.17.1';
-  it.skipIf(!existsSync(packed))('the packed tarballs: no test sources, sideEffects as declared, version 1.17.1, every exported file present', () => {
+  /** The packs' version: 1.18.0 (`npm run pack:release`), or a local one (`npm run pack:local`, app-feedback 15: `1.18.1-local.<stamp>`). */
+  const V = existsSync(packed) ? (readdirSync(packed).find((f) => f.startsWith('dzgrid-core-'))?.slice(12, -4) ?? '1.18.0') : '1.18.0';
+  const local = V !== '1.18.0';
+  it.skipIf(!existsSync(packed))('the packed tarballs: no test sources, sideEffects as declared, version 1.18.0, every exported file present', () => {
     const tgz = readdirSync(packed).filter((f) => f.endsWith('.tgz'));
-    expect(V).toMatch(/^(1\.17\.1|1\.17\.2-local\.\d{14})$/);
+    expect(V).toMatch(/^(1\.18\.0|1\.18\.1-local\.\d{14})$/);
     // `@dzgrid/element` (Phase 11 L7) is packed from the first pack made after it: an older pack has the four.
     const element = tgz.some((f) => f.startsWith('dzgrid-element-'));
-    expect(tgz.sort()).toEqual(['angular', 'core', 'dom', ...(element ? ['element'] : []), 'theme'].map((n) => `dzgrid-${n}-${V}.tgz`));
+    // `@dzgrid/react` (1.18.0) likewise, from the first pack made after it.
+    const react = tgz.some((f) => f.startsWith('dzgrid-react-'));
+    expect(tgz.sort()).toEqual(['angular', 'core', 'dom', ...(element ? ['element'] : []), ...(react ? ['react'] : []), 'theme'].map((n) => `dzgrid-${n}-${V}.tgz`));
     for (const t of tgz) {
       const list = execFileSync('tar', ['-tzf', `${packed}/${t}`], { encoding: 'utf8' }).split('\n').filter(Boolean);
       expect(list.filter((f) => /(^|\/)(test|tests|__tests__|fixtures|playground|screenshots|results)\/|\.(test|spec)\.|\.d\.ts\.map$/.test(f)), t).toEqual([]);
@@ -147,7 +149,7 @@ describe('1.17.1 as npm would receive it', () => {
   });
 
   it.skipIf(!existsSync(packed))('no scratch, spike or perf file; a licence and a README; no runtime dependency; gsap and tzslot peers only', () => {
-    for (const n of ['core', 'dom', 'angular', 'theme']) {
+    for (const n of ['core', 'dom', 'angular', 'theme', ...(existsSync(tarOf('react')) ? ['react'] : [])]) {
       const list = listOf(n);
       expect(list.filter((f) => /(^|\/)(a13-|s12-|s13-)|(^|\/)(spikes|perf|node_modules|packed|examples)\/|\.tgz$/.test(f)), n).toEqual([]);
       expect(list, n).toContain('package/LICENSE');

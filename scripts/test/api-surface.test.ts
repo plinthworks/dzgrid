@@ -73,8 +73,8 @@ describe('api.mjs, what counts as a compatible change', () => {
     for (const name of PACKAGES) {
       const { surface, history } = parse(readFileSync(baselineFile(name), 'utf8'));
       // `@dzgrid/element` arrived after 1.0.0 (Phase 11 L7): its baseline starts with the new package; `@dzgrid/theme`'s
-      // (stylesheets, entries only) with the 1.11.0 extension to every published entry.
-      const first = { element: /^1\.8\.0 new package/, theme: /^owner 2026-11-10: baseline extended to every published entry$/ }[name as string];
+      // (stylesheets, entries only) with the 1.11.0 extension to every published entry; `@dzgrid/react` arrived in 1.18.0.
+      const first = { element: /^1\.8\.0 new package/, react: /^1\.18\.0 new package/, theme: /^owner 2026-11-10: baseline extended to every published entry$/ }[name as string];
       expect(history[0]).toMatch(first ?? /^1\.0\.0 as published on npm/);
       expect(Object.keys(surface).length).toBeGreaterThan(0);
     }
@@ -87,7 +87,7 @@ describe('api.mjs, what counts as a compatible change', () => {
   it('has a section for every published entry of every package', () => {
     const root = new URL('../..', import.meta.url).pathname;
     const missing: string[] = [];
-    for (const name of ['core', 'dom', 'theme', 'angular', 'element']) {
+    for (const name of ['core', 'dom', 'theme', 'angular', 'element', 'react']) {
       expect(PACKAGES).toContain(name);
       const manifest = JSON.parse(readFileSync(join(root, 'packages', name, 'package.json'), 'utf8')) as { name: string; exports: Record<string, unknown> };
       const { surface } = parse(readFileSync(baselineFile(name), 'utf8'));

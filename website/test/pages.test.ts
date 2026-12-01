@@ -17,7 +17,7 @@ const SITE = fileURLToPath(new URL('..', import.meta.url));
 const DOCS = join(SITE, 'src/content/docs');
 /** The pages written so far, batch by batch (docs/website-plan.md); every other page is still a stub. */
 const WRITTEN = [
-  'index', 'getting-started/typescript', 'getting-started/angular', 'getting-started/web-component',
+  'index', 'getting-started/typescript', 'getting-started/angular', 'getting-started/react', 'getting-started/web-component',
   // Batch 2 (2026-11-10): the guides.
   'guides/columns', 'guides/sort-filter-search', 'guides/selection-ranges', 'guides/editing', 'guides/tree',
   'guides/grouping', 'guides/pivot', 'guides/server-data', 'guides/row-moves', 'guides/dock-panels',
@@ -47,7 +47,7 @@ const WRITTEN = [
   'column-options/row-span', 'column-options/sortable', 'column-options/tooltip', 'column-options/total',
   'column-options/type', 'column-options/ui', 'column-options/validate', 'column-options/value',
   'column-options/width', 'column-options/wrap', 'column-options/show-as', 'column-options/sparkline',
-  'api/index', 'api/core', 'api/dom', 'api/theme', 'api/angular', 'api/element',
+  'api/index', 'api/core', 'api/dom', 'api/theme', 'api/angular', 'api/element', 'api/react',
   'features/index', ...FEATURES.map(([, name]: [string, string]) => `features/${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`),
 ];
 /** The sidebar's sections: a page lives in one of them (or is the home page). */
