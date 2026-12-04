@@ -1,4 +1,4 @@
-# The npm release, on a version tag (docs/release-1.0.0.md).
+# The npm release, on a version tag.
 #
 # Publishing is driven by a tag, so what ships is always a named commit someone can go back and read. The job
 # runs the gates first, then publishes the five packages in dependency order (core, dom, theme, angular, element),

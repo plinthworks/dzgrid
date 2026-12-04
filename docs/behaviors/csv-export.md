@@ -44,7 +44,7 @@ Presses the host's "Export" button (the grid has none of its own), after filteri
 
 ## Owner questions
 - Does an Arabic reader expect the file in logical order (first column in column A)? Checked on the sample file at step 23.
-- Must an export of health data always pass `canExport` (no default allow), and what may `exportRequested` / `exportFinished` carry for a health app's audit log? Answered at step 19 (owner Q1, Q2): required, fail closed; the trace below.
+- Must an export of health data always pass `canExport` (no default allow), and what may `exportRequested` / `exportFinished` carry for an audit log? Answered at step 19 (owner Q1, Q2): required, fail closed; the trace below.
 
 ## Decisions (step 10, 2026-10-19; plan `docs/phase-3-steps/step10-csv-blueprint.md`, decisions `step10-decisions.md`)
 - **Where:** the writer lives in the optional entry `@dzgrid/core/csv` (pure, runs in Node); the base carries only `ClientModel.allRows` (every row the query matches, all pages, in screen order) and the `ColumnDef.csv` type. The download button, `canExport`, the events and the file name are the DOM feature's (step 19).

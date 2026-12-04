@@ -11,7 +11,7 @@
  * token is stored anywhere, and npm signs a provenance attestation (`publishConfig.provenance`). From a laptop (the
  * first publication's fallback), add `--no-provenance`: provenance needs the CI identity.
  *
- * Lessons from tzslot's releases (~/Dev/tzslot/scripts/publish.mjs): publish dependencies first, so a
+ * Lessons from tzslot's releases (tzslot's scripts/publish.mjs): publish dependencies first, so a
  * half-finished release is still coherent; skip a version the registry already has, so a failed run is simply run
  * again; and a release is finished when the registry says so, not when `npm publish` printed something (the publish
  * is asynchronous, and a tarball can lag its metadata).

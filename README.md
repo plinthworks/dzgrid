@@ -33,7 +33,7 @@ no runtime dependency, for React, Angular, a Web Component or plain TypeScript.*
 
 > **Status: 1.18.0** (see [`CHANGELOG.md`](CHANGELOG.md)). From 1.0.0 on, breaking changes need a major version. Still
 > open by hand: input methods and phones, real Excel / Google Sheets / Safari checks, screen-reader listening, the
-> Arabic review — see [`docs/STATUS.md`](docs/STATUS.md).
+> Arabic review.
 
 ## What it cares about
 
@@ -118,14 +118,11 @@ createGrid<Patient>(host, {
 ## Documentation
 
 - **[The documentation site](https://plinthworks.github.io/dzgrid/)** — **how to use it**, in English and
-  [French](https://plinthworks.github.io/dzgrid/fr/): getting started in TypeScript, Angular and as a Web Component,
+  [French](https://plinthworks.github.io/dzgrid/fr/): getting started in TypeScript, React, Angular and as a Web Component,
   then one guide per task, each with a live grid and its code in the three flavours; every example type-checked by a
   test. Its sources are in [`website/`](website/).
 - [`llms.txt`](llms.txt) and [`llms-full.txt`](llms-full.txt) — the site for a language model (an index, and every
   English page in one file), made from the site by `node scripts/llms.mjs`; `llms.txt` also ships in `@dzgrid/dom`.
-- [`docs/STATUS.md`](docs/STATUS.md) — where the work is, what comes next.
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) — the design and every decision taken (in French).
-- [`ROADMAP.md`](ROADMAP.md) — phases, steps and measures.
 - [`docs/behaviors/`](docs/behaviors/) — one sheet per behaviour: what the user does, what they observe, what DzGrid does, and the tests.
 - [`conformance/`](conformance/) — the core's behaviour as JSON cases, so any implementation can be checked against the same expectations.
 - [`CLEANROOM.md`](CLEANROOM.md) — DzGrid takes *behaviour* from public documentation and standards, never code from other grids.

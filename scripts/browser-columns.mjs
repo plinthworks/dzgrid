@@ -11,6 +11,8 @@
  *   at the far end and a key move, times printed (Q17d: not gated).
  * Header groups leaving and joining are checked in jsdom (`columns-interplay.test.ts`): no playground page has groups.
  */
+import { fileURLToPath } from 'node:url';
+
 export async function columnsChecks(name, ctx, h) {
   const { check, frames } = h;
   /** axe on the grid only (the demo page's own log and title are not this step's). */
@@ -360,7 +362,7 @@ async function thousand(name, ctx, { check, frames }) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${base}/index.html`);
-  const src = '/@fs~/Dev/dzgrid/packages/dom/src';
+  const src = `/@fs${fileURLToPath(new URL('../packages/dom/src', import.meta.url))}`;
   await page.evaluate(async (src) => {
     const { createGrid } = await import(`${src}/index.ts`);
     const { columns } = await import(`${src}/columns.ts`);

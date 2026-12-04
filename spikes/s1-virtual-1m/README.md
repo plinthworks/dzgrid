@@ -218,5 +218,5 @@ What changes in ARCHITECTURE §3.7:
   physical pixels before our frame re-places it **[À VÉRIFIER, visually]**.
 - Memory is the real limit of a client-side million: 200 MB for well-shaped
   rows, 850 MB for badly shaped ones. Worth a note in the docs for
-  `clientRows`, and a reason to keep a health app's audit logs paginated.
+  `clientRows`, and a reason to keep an audit logs paginated.
 - Timings under load from other agents: indicative only.
