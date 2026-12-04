@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.18.0] - 2026-12-01
 
 A minor: a sixth package, **`@dzgrid/react`** (owner 2026-12-01, « A puis B »). Additive: nothing removed or changed in
-the five others. It also carries 1.17.1's fixes (1.17.1 was prepared, then shipped inside 1.18.0).
+the five others. It follows 1.17.1 (published 2026-12-04).
 
 ### Added
 - **`@dzgrid/react`, DzGrid for React 18 and 19** (react.md): `<DzGrid>` takes every `createGrid` setting as a prop
@@ -22,11 +22,11 @@ the five others. It also carries 1.17.1's fixes (1.17.1 was prepared, then shipp
   back by their events, `onAdvancedFilterChange`, `onExpandedChange`); `state`, `pinnedRows`, `save`,
   `floatingFilters`; `nested` for a grid in a detail panel. The handle (`ref`, `onGridReady`, `useDzGrid()`): the
   Angular controller's methods. `DzGridProvider` for messages, parts, defaults. Strict mode, server rendering (an
-  empty `<div>`). Size: 4 435 B gz over `@dzgrid/dom` (line 4 900). Checked in jsdom (React 19) and in Chrome,
+  empty `<div>`). Size: 4 782 B gz over `@dzgrid/dom` (line 4 900). Checked in jsdom (React 19) and in Chrome,
   Firefox and WebKit with React 18.3 and 19.3 (`npm run test:react`).
 - The site: « Getting started » › React, in English and French; the API reference of `@dzgrid/react`.
 
-## [1.17.1] - 2026-12-01
+## [1.17.1] - 2026-12-04
 
 A patch: the second pass of the code audit (owner 2026-12-01, « corrige les 4 »). Nothing added to the API, every
 default unchanged, except the three changes marked **Changed**.

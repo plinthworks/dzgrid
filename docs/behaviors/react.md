@@ -1,7 +1,7 @@
 # DzGrid for React — `@dzgrid/react` (1.18.0)
 
 Owner, 2026-12-01: « A puis B » (the React wrapper, then the showcase); cells and editors as React components in
-the first version; React 18 and 19; shipped as 1.18.0 with 1.17.1's fixes inside. Written before the code; the
+the first version; React 18 and 19; shipped as 1.18.0, after 1.17.1 (published 2026-12-04). Written before the code; the
 Angular wrapper (`angular-parts.md`) is the model, said here in React's terms. No other grid's React code is read.
 
 ## 1. The component
